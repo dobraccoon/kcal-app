@@ -37,6 +37,10 @@ springdoc:
     operations-sorter: method
     tags-sorter: alpha
     try-it-out-enabled: true
+    config-url: /api-docs/swagger-config
+    urls:
+      - url: /api-docs
+        name: KCal Back API
   show-actuator: false
   default-consumes-media-type: application/json
   default-produces-media-type: application/json
