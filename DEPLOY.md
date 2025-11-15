@@ -1,6 +1,17 @@
 # Инструкция по деплою приложения KCal App
 
+## Версии используемого ПО
+
+-  **Java**: 21 (OpenJDK 21)
+-  **PostgreSQL**: 16
+-  **Node.js**: 20.x LTS
+-  **npm**: 10.x (входит в Node.js 20)
+-  **Nginx**: последняя стабильная версия из репозитория
+-  **Gradle**: 8.5+ (или через Gradle Wrapper)
+-  **Spring Boot**: совместим с Java 21
+
 ## Содержание
+
 1. [Требования к серверу](#требования-к-серверу)
 2. [Установка необходимого ПО](#установка-необходимого-по)
 3. [Деплой Backend](#деплой-backend)
@@ -14,11 +25,11 @@
 
 ## Требования к серверу
 
-- **ОС**: Ubuntu 20.04+ / Debian 11+ / CentOS 8+ (или другая Linux-система)
-- **RAM**: минимум 2GB (рекомендуется 4GB+)
-- **CPU**: минимум 2 ядра
-- **Диск**: минимум 10GB свободного места
-- **Сеть**: открытые порты 80, 443 (для Nginx) и 8080 (для backend, если нужен прямой доступ)
+-  **ОС**: Ubuntu 22.04+ / Debian 12+ / CentOS 9+ (или другая Linux-система)
+-  **RAM**: минимум 2GB (рекомендуется 4GB+)
+-  **CPU**: минимум 2 ядра
+-  **Диск**: минимум 10GB свободного места
+-  **Сеть**: открытые порты 80, 443 (для Nginx) и 8080 (для backend, если нужен прямой доступ)
 
 ---
 
@@ -30,22 +41,39 @@
 sudo apt update && sudo apt upgrade -y
 ```
 
-### 2. Установка Java 17 (для Spring Boot)
+### 2. Установка Java 21 (для Spring Boot)
 
 ```bash
-# Установка OpenJDK 17
-sudo apt install openjdk-17-jdk -y
+# Установка OpenJDK 21
+sudo apt install openjdk-21-jdk -y
 
 # Проверка установки
 java -version
-# Должно показать: openjdk version "17.x.x"
+# Должно показать: openjdk version "21.x.x"
+
+# Установка JAVA_HOME (опционально, но рекомендуется)
+echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' | sudo tee -a /etc/profile.d/java.sh
+echo 'export PATH=$JAVA_HOME/bin:$PATH' | sudo tee -a /etc/profile.d/java.sh
+source /etc/profile.d/java.sh
 ```
 
 ### 3. Установка PostgreSQL
 
 ```bash
-# Установка PostgreSQL
-sudo apt install postgresql postgresql-contrib -y
+# Установка PostgreSQL 16 (актуальная стабильная версия)
+# Добавление ключа репозитория (современный метод для Ubuntu 22.04+)
+sudo mkdir -p /etc/apt/keyrings
+wget --quiet -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg
+sudo chmod 644 /etc/apt/keyrings/postgresql.gpg
+
+# Добавление официального репозитория PostgreSQL с использованием keyring
+sudo sh -c 'echo "deb [signed-by=/etc/apt/keyrings/postgresql.gpg] http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+
+# Обновление списка пакетов
+sudo apt update
+
+# Установка PostgreSQL 16
+sudo apt install postgresql-16 postgresql-contrib-16 -y
 
 # Запуск и автозапуск
 sudo systemctl start postgresql
@@ -53,6 +81,9 @@ sudo systemctl enable postgresql
 
 # Проверка статуса
 sudo systemctl status postgresql
+
+# Проверка версии
+sudo -u postgres psql -c "SELECT version();"
 ```
 
 ### 4. Установка Nginx (для frontend и reverse proxy)
@@ -72,19 +103,45 @@ sudo systemctl status nginx
 ### 5. Установка Node.js и npm (для сборки frontend)
 
 ```bash
-# Установка Node.js 18.x LTS
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
+# Установка Node.js 20.x LTS (актуальная LTS версия)
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
 
 # Проверка установки
 node -v
+# Должно показать: v20.x.x
 npm -v
+# Должно показать: 10.x.x
+
+# Опционально: установка менеджера пакетов pnpm (быстрее npm)
+sudo npm install -g pnpm
 ```
 
 ### 6. Установка Git (для клонирования репозитория)
 
 ```bash
 sudo apt install git -y
+
+# Проверка версии
+git --version
+```
+
+### 7. Установка Gradle (опционально, если не используется Gradle Wrapper)
+
+```bash
+# Gradle Wrapper обычно включен в проект, но если нужна глобальная установка:
+# Скачивание последней версии Gradle
+cd /tmp
+wget https://services.gradle.org/distributions/gradle-8.5-bin.zip
+sudo unzip -d /opt gradle-8.5-bin.zip
+
+# Настройка переменных окружения
+echo 'export GRADLE_HOME=/opt/gradle-8.5' | sudo tee -a /etc/profile.d/gradle.sh
+echo 'export PATH=$GRADLE_HOME/bin:$PATH' | sudo tee -a /etc/profile.d/gradle.sh
+source /etc/profile.d/gradle.sh
+
+# Проверка установки
+gradle -v
 ```
 
 ---
@@ -123,26 +180,27 @@ cd backend
 
 ```yaml
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/kcal_db
-    username: kcal_user
-    password: ваш_надежный_пароль
-    driver-class-name: org.postgresql.Driver
-  
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
+   datasource:
+      url: jdbc:postgresql://localhost:5432/kcal_db
+      username: kcal_user
+      password: ваш_надежный_пароль
+      driver-class-name: org.postgresql.Driver
+
+   jpa:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+         ddl-auto: validate
+      show-sql: false
+      properties:
+         hibernate:
+            dialect: org.hibernate.dialect.PostgreSQLDialect
 
 jwt:
-  secret: ваш_очень_длинный_и_случайный_секретный_ключ_минимум_256_бит
-  expiration: 86400000
+   secret: ваш_очень_длинный_и_случайный_секретный_ключ_минимум_256_бит
+   expiration: 86400000
 ```
 
 **Важно**: Сгенерируйте надежный JWT secret:
+
 ```bash
 openssl rand -base64 64
 ```
@@ -153,14 +211,17 @@ openssl rand -base64 64
 # Переход в директорию backend
 cd /opt/kcal-app/backend
 
-# Сборка проекта (требуется Gradle)
-# Если Gradle не установлен, используйте Gradle Wrapper
+# Сборка проекта с помощью Gradle Wrapper (рекомендуется)
+# Gradle Wrapper автоматически скачает нужную версию Gradle
+chmod +x gradlew
 ./gradlew clean build -x test
 
 # Или если установлен Gradle глобально:
-gradle clean build -x test
+# gradle clean build -x test
 
 # JAR файл будет в: build/libs/kcal-back-0.0.1-SNAPSHOT.jar
+# Проверка наличия файла
+ls -lh build/libs/*.jar
 ```
 
 ### 5. Создание директории для запуска
@@ -186,17 +247,22 @@ sudo nano /etc/systemd/system/kcal-backend.service
 [Unit]
 Description=KCal App Backend Service
 After=network.target postgresql.service
+Requires=postgresql.service
 
 [Service]
 Type=simple
 User=ваш_пользователь
 WorkingDirectory=/opt/kcal-app/backend-run
-ExecStart=/usr/bin/java -jar -Xms512m -Xmx1024m /opt/kcal-app/backend-run/kcal-backend.jar
+Environment="JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64"
+ExecStart=/usr/bin/java -jar -Xms512m -Xmx1024m -XX:+UseG1GC /opt/kcal-app/backend-run/kcal-backend.jar
 Restart=always
 RestartSec=10
 StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=kcal-backend
+
+# Ограничения ресурсов (опционально)
+LimitNOFILE=65536
 
 [Install]
 WantedBy=multi-user.target
@@ -234,12 +300,22 @@ sudo journalctl -u kcal-backend -f
 cd /opt/kcal-app
 git clone <ваш-репозиторий> frontend-source
 cd frontend-source/frontend
+
+# Проверка версии Node.js (должна быть 20.x)
+node -v
 ```
 
 ### 2. Установка зависимостей
 
 ```bash
+# Установка зависимостей
 npm install
+
+# Или если используете pnpm (быстрее):
+# pnpm install
+
+# Проверка установки
+npm list --depth=0
 ```
 
 ### 3. Проверка конфигурации API
@@ -250,22 +326,28 @@ npm install
 
 ```javascript
 const apiClient = axios.create({
-  baseURL: '/api',  // Относительный путь (работает с Nginx)
-  // или
-  // baseURL: 'https://ваш-домен.com/api',  // Абсолютный путь
-  headers: {
-    'Content-Type': 'application/json',
-  },
+   baseURL: "/api", // Относительный путь (работает с Nginx)
+   // или
+   // baseURL: 'https://ваш-домен.com/api',  // Абсолютный путь
+   headers: {
+      "Content-Type": "application/json",
+   },
 });
 ```
 
 ### 4. Сборка production версии
 
 ```bash
+# Сборка production версии с оптимизацией
 npm run build
-```
 
-После сборки будет создана директория `dist/` с готовыми файлами.
+# Или если используете pnpm:
+# pnpm build
+
+# После сборки будет создана директория `dist/` с готовыми файлами
+# Проверка размера сборки
+du -sh dist/
+```
 
 ### 5. Копирование файлов в Nginx
 
@@ -321,7 +403,7 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_cache_bypass $http_upgrade;
-        
+
         # Таймауты
         proxy_connect_timeout 60s;
         proxy_send_timeout 60s;
@@ -385,6 +467,7 @@ sudo nano /etc/postgresql/*/main/postgresql.conf
 ```
 
 Убедитесь, что:
+
 ```
 listen_addresses = 'localhost'
 ```
@@ -395,6 +478,7 @@ sudo nano /etc/postgresql/*/main/pg_hba.conf
 ```
 
 Добавьте (если нужно):
+
 ```
 host    kcal_db    kcal_user    127.0.0.1/32    md5
 ```
@@ -460,23 +544,59 @@ sudo tail -f /var/log/nginx/access.log
 
 ```bash
 cd /opt/kcal-app/backend
-git pull
+git pull origin main  # или master, в зависимости от вашей ветки
+
+# Сборка новой версии
 ./gradlew clean build -x test
+
+# Остановка сервиса
 sudo systemctl stop kcal-backend
+
+# Создание резервной копии старого JAR (опционально, но рекомендуется)
+sudo cp /opt/kcal-app/backend-run/kcal-backend.jar /opt/kcal-app/backend-run/kcal-backend.jar.backup.$(date +%Y%m%d_%H%M%S)
+
+# Копирование нового JAR
 cp build/libs/kcal-back-0.0.1-SNAPSHOT.jar /opt/kcal-app/backend-run/kcal-backend.jar
+
+# Запуск сервиса
 sudo systemctl start kcal-backend
+
+# Проверка статуса
 sudo systemctl status kcal-backend
+
+# Просмотр логов для проверки успешного запуска
+sudo journalctl -u kcal-backend -n 50 -f
 ```
 
 ### Обновление Frontend
 
 ```bash
 cd /opt/kcal-app/frontend-source/frontend
-git pull
+git pull origin main  # или master, в зависимости от вашей ветки
+
+# Обновление зависимостей
 npm install
+# Или: pnpm install
+
+# Сборка новой версии
 npm run build
+# Или: pnpm build
+
+# Создание резервной копии (опционально)
+sudo cp -r /var/www/kcal-app /var/www/kcal-app.backup.$(date +%Y%m%d_%H%M%S)
+
+# Копирование новых файлов
 sudo cp -r dist/* /var/www/kcal-app/
+
+# Установка правильных прав
+sudo chown -R www-data:www-data /var/www/kcal-app
+sudo chmod -R 755 /var/www/kcal-app
+
+# Перезагрузка Nginx
 sudo systemctl reload nginx
+
+# Проверка статуса Nginx
+sudo systemctl status nginx
 ```
 
 ---
@@ -562,11 +682,21 @@ sudo systemctl enable fail2ban
 ### Резервное копирование базы данных
 
 ```bash
-# Создание резервной копии
-sudo -u postgres pg_dump kcal_db > /opt/kcal-app/backup_$(date +%Y%m%d_%H%M%S).sql
+# Создание директории для бэкапов
+sudo mkdir -p /opt/kcal-app/backups
+sudo chown $USER:$USER /opt/kcal-app/backups
 
-# Восстановление из резервной копии
-sudo -u postgres psql kcal_db < /opt/kcal-app/backup_YYYYMMDD_HHMMSS.sql
+# Создание резервной копии с сжатием
+sudo -u postgres pg_dump -Fc kcal_db > /opt/kcal-app/backups/backup_$(date +%Y%m%d_%H%M%S).dump
+
+# Или в формате SQL (без сжатия, но читаемый)
+# sudo -u postgres pg_dump kcal_db > /opt/kcal-app/backups/backup_$(date +%Y%m%d_%H%M%S).sql
+
+# Восстановление из резервной копии (формат dump)
+sudo -u postgres pg_restore -d kcal_db /opt/kcal-app/backups/backup_YYYYMMDD_HHMMSS.dump
+
+# Или из SQL файла
+# sudo -u postgres psql kcal_db < /opt/kcal-app/backups/backup_YYYYMMDD_HHMMSS.sql
 ```
 
 ### Автоматическое резервное копирование (cron)
@@ -575,8 +705,11 @@ sudo -u postgres psql kcal_db < /opt/kcal-app/backup_YYYYMMDD_HHMMSS.sql
 # Редактирование crontab
 crontab -e
 
-# Добавление задачи (каждый день в 2:00)
-0 2 * * * sudo -u postgres pg_dump kcal_db > /opt/kcal-app/backups/backup_$(date +\%Y\%m\%d).sql
+# Добавление задачи (каждый день в 2:00) с сжатием и удалением старых бэкапов (старше 30 дней)
+0 2 * * * sudo -u postgres pg_dump -Fc kcal_db > /opt/kcal-app/backups/backup_$(date +\%Y\%m\%d).dump && find /opt/kcal-app/backups -name "backup_*.dump" -mtime +30 -delete
+
+# Или в формате SQL
+# 0 2 * * * sudo -u postgres pg_dump kcal_db > /opt/kcal-app/backups/backup_$(date +\%Y\%m\%d).sql && find /opt/kcal-app/backups -name "backup_*.sql" -mtime +30 -delete
 ```
 
 ---
@@ -606,8 +739,8 @@ crontab -e
 ## Контакты и поддержка
 
 При возникновении проблем проверьте:
-- Логи всех сервисов
-- Конфигурационные файлы
-- Права доступа к файлам
-- Сетевые настройки и firewall
 
+-  Логи всех сервисов
+-  Конфигурационные файлы
+-  Права доступа к файлам
+-  Сетевые настройки и firewall
