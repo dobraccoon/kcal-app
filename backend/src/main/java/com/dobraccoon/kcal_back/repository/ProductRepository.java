@@ -11,7 +11,12 @@ import java.util.UUID;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, UUID> {
-    @Query("SELECT p FROM Product p WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
-    List<Product> findByNameContainingIgnoreCase(@Param("name") String name);
+    List<Product> findByUserId(UUID userId);
+    
+    @Query("SELECT p FROM Product p WHERE p.user.id = :userId AND LOWER(p.name) LIKE LOWER(CONCAT('%', :name, '%'))")
+    List<Product> findByUserIdAndNameContainingIgnoreCase(@Param("userId") UUID userId, @Param("name") String name);
+    
+    @Query("SELECT p FROM Product p WHERE p.user.id = :userId AND p.id = :id")
+    java.util.Optional<Product> findByUserIdAndId(@Param("userId") UUID userId, @Param("id") UUID id);
 }
 

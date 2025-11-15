@@ -1,20 +1,20 @@
 -- Вставляем примеры приемов пищи на разные даты
 -- Используем текущую дату минус несколько дней для разнообразия
 
-INSERT INTO meals (name, weight, calories, proteins, carbohydrates, fats, date) VALUES
-('Яблоко', 150, 78.0, 0.45, 20.7, 0.3, CURRENT_DATE - 2),
-('Куриная грудка', 200, 330.0, 62.0, 0.0, 7.2, CURRENT_DATE - 2),
-('Рис', 150, 195.0, 4.05, 42.0, 0.45, CURRENT_DATE - 2),
-('Огурец', 100, 16.0, 0.8, 2.5, 0.1, CURRENT_DATE - 2),
-('Банан', 120, 106.8, 1.32, 27.36, 0.36, CURRENT_DATE - 1),
-('Овсянка', 100, 389.0, 16.9, 66.3, 6.9, CURRENT_DATE - 1),
-('Молоко', 200, 84.0, 6.4, 9.4, 2.0, CURRENT_DATE - 1),
-('Говядина', 150, 375.0, 39.0, 0.0, 25.5, CURRENT_DATE - 1),
-('Гречка', 150, 198.0, 6.75, 37.5, 3.45, CURRENT_DATE - 1),
-('Помидор', 150, 27.0, 1.35, 5.85, 0.3, CURRENT_DATE - 1),
-('Яйцо куриное', 100, 155.0, 13.0, 1.1, 11.0, CURRENT_DATE),
-('Хлеб белый', 50, 132.5, 4.5, 24.5, 1.6, CURRENT_DATE),
-('Масло сливочное', 10, 74.8, 0.05, 0.08, 8.25, CURRENT_DATE),
-('Творог', 200, 202.0, 32.0, 6.6, 1.2, CURRENT_DATE),
-('Мед', 20, 60.8, 0.06, 16.48, 0.0, CURRENT_DATE);
+INSERT INTO meals (name, weight, calories, proteins, carbohydrates, fats, date, meal_type) VALUES
+('Яблоко', 150, 78, 0, 21, 0, CURRENT_DATE - 2, 'SNACK'),
+('Куриная грудка', 200, 330, 62, 0, 7, CURRENT_DATE - 2, 'LUNCH'),
+('Рис', 150, 195, 5, 42, 0, CURRENT_DATE - 2, 'LUNCH'),
+('Огурец', 100, 16, 1, 3, 0, CURRENT_DATE - 2, 'LUNCH'),
+('Банан', 120, 107, 1, 28, 0, CURRENT_DATE - 1, 'BREAKFAST'),
+('Овсянка', 100, 389, 17, 66, 7, CURRENT_DATE - 1, 'BREAKFAST'),
+('Молоко', 200, 84, 6, 10, 2, CURRENT_DATE - 1, 'BREAKFAST'),
+('Говядина', 150, 375, 39, 0, 26, CURRENT_DATE - 1, 'DINNER'),
+('Гречка', 150, 198, 8, 38, 3, CURRENT_DATE - 1, 'DINNER'),
+('Помидор', 150, 27, 2, 6, 0, CURRENT_DATE - 1, 'DINNER'),
+('Яйцо куриное', 100, 155, 13, 1, 11, CURRENT_DATE, 'BREAKFAST'),
+('Хлеб белый', 50, 133, 5, 25, 2, CURRENT_DATE, 'BREAKFAST'),
+('Масло сливочное', 10, 75, 0, 0, 8, CURRENT_DATE, 'BREAKFAST'),
+('Творог', 200, 202, 32, 7, 1, CURRENT_DATE, 'SNACK'),
+('Мед', 20, 61, 0, 16, 0, CURRENT_DATE, 'SNACK');
 
