@@ -46,5 +46,5 @@ springdoc:
   default-produces-media-type: application/json
 
 jwt:
-  secret: mySecretKeyForJWTTokenGenerationThatIsAtLeast256BitsLongForSecurityPurposes
-  expiration: 86400000
+  secret: ${JWT_SECRET:mySecretKeyForJWTTokenGenerationThatIsAtLeast256BitsLongForSecurityPurposes}
+  expiration: ${JWT_EXPIRATION:86400000}

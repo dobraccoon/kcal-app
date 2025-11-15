@@ -1,63 +1,66 @@
 version: '3.8'
 
 services:
+  # PostgreSQL Database
   postgres:
-    image: postgres:15-alpine
+    image: postgres:16-alpine
     container_name: kcal-postgres
     environment:
       POSTGRES_DB: kcal_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: kcal_user
+      POSTGRES_PASSWORD: kcal_password
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U kcal_user -d kcal_db"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - kcal-network
 
+  # Backend Spring Boot
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     container_name: kcal-backend
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
       DB_NAME: kcal_db
-      DB_USER: postgres
-      DB_PASSWORD: postgres
+      DB_USER: kcal_user
+      DB_PASSWORD: kcal_password
+      JWT_SECRET: dev-secret-key-change-in-production-minimum-256-bits-long-key-for-security
+      JWT_EXPIRATION: 86400000
     ports:
       - "8080:8080"
-    volumes:
-      - ./backend/build/libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - kcal-network
+    restart: unless-stopped
 
-  # Frontend будет добавлен позже
-  # frontend:
-  #   build:
-  #     context: ./frontend
-  #     dockerfile: Dockerfile
-  #   container_name: kcal-frontend
-  #   depends_on:
-  #     - backend
-  #   ports:
-  #     - "3000:3000"
-  #   networks:
-  #     - kcal-network
-
-volumes:
-  postgres_data:
+  # Frontend React
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: kcal-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - kcal-network
+    restart: unless-stopped
 
 networks:
   kcal-network:
     driver: bridge
 
+volumes:
+  postgres_data:
