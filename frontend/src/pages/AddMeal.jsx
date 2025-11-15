@@ -191,6 +191,21 @@ function AddMeal() {
   };
 
   const handleCancelAdd = () => {
+    // Если открыта форма добавления продукта, закрываем только её
+    if (showAddProductForm) {
+      setShowAddProductForm(false);
+      setNewProductData({
+        name: '',
+        weight: 100,
+        calories: '',
+        proteins: '',
+        carbohydrates: '',
+        fats: '',
+      });
+      return;
+    }
+    
+    // Иначе закрываем всю форму добавления приема пищи
     setShowAddForm(false);
     setSearchQuery('');
     setSelectedProduct(null);
@@ -644,24 +659,6 @@ function AddMeal() {
                           placeholder="14"
                         />
                       </div>
-
-                      <button
-                        type="button"
-                        className="cancel-btn"
-                        onClick={() => {
-                          setShowAddProductForm(false);
-                          setNewProductData({
-                            name: '',
-                            weight: 100,
-                            calories: '',
-                            proteins: '',
-                            carbohydrates: '',
-                            fats: '',
-                          });
-                        }}
-                      >
-                        Отмена
-                      </button>
                     </div>
                   </>
                 ) : (
