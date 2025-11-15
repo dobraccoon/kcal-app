@@ -1,0 +1,40 @@
+package com.dobraccoon.kcal_back.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.UUID;
+
+@Entity
+@Table(name = "products")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class Product {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column(nullable = false)
+    private Integer weight; // вес в граммах на 100г
+
+    @Column(nullable = false)
+    private Double calories; // калории на 100г
+
+    @Column(nullable = false)
+    private Double proteins; // белки на 100г
+
+    @Column(nullable = false)
+    private Double carbohydrates; // углеводы на 100г
+
+    @Column(nullable = false)
+    private Double fats; // жиры на 100г
+}
+

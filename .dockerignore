@@ -1,0 +1,10 @@
+build/
+.gradle/
+.idea/
+*.iml
+.git/
+.gitignore
+*.md
+HELP.md
+LICENSE
+
