@@ -18,6 +18,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final UserInitializationService userInitializationService;
 
     @Transactional
     public AuthResponseDto register(RegisterRequestDto request) {
@@ -35,6 +36,10 @@ public class AuthService {
                 .build();
 
         User savedUser = userRepository.save(user);
+        
+        // Инициализация данных для нового пользователя: продукты и приемы пищи
+        userInitializationService.initializeUserData(savedUser);
+        
         String token = jwtUtil.generateToken(savedUser.getId(), savedUser.getUsername());
 
         return AuthResponseDto.builder()
