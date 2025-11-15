@@ -7,6 +7,18 @@ function MealsList() {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [editingMeal, setEditingMeal] = useState(null);
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    mealType: 'Перекус',
+    weight: '',
+    calories: '',
+    proteins: '',
+    fats: '',
+    carbohydrates: '',
+    date: '',
+  });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadMeals();
@@ -38,6 +50,74 @@ function MealsList() {
       setError('Ошибка при удалении приема пищи');
       console.error(err);
     }
+  };
+
+  const handleEdit = (meal) => {
+    setEditingMeal(meal);
+    // Форматируем дату для input type="date" (YYYY-MM-DD)
+    const mealDate = meal.date ? (typeof meal.date === 'string' ? meal.date.split('T')[0] : meal.date) : date;
+    setEditFormData({
+      name: meal.name || '',
+      mealType: meal.mealType || 'Перекус',
+      weight: meal.weight || '',
+      calories: meal.calories || '',
+      proteins: meal.proteins || '',
+      fats: meal.fats || '',
+      carbohydrates: meal.carbohydrates || '',
+      date: mealDate,
+    });
+    setError(null);
+  };
+
+  const handleEditFormChange = (e) => {
+    const { name, value } = e.target;
+    setEditFormData(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+
+    try {
+      const updateData = {
+        name: editFormData.name,
+        mealType: editFormData.mealType,
+        weight: parseInt(editFormData.weight),
+        calories: parseFloat(editFormData.calories),
+        proteins: parseFloat(editFormData.proteins),
+        fats: parseFloat(editFormData.fats),
+        carbohydrates: parseFloat(editFormData.carbohydrates),
+        date: editFormData.date,
+      };
+
+      await mealsApi.update(editingMeal.id, updateData);
+      setEditingMeal(null);
+      loadMeals();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Ошибка при обновлении приема пищи');
+      console.error(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingMeal(null);
+    setEditFormData({
+      name: '',
+      mealType: 'Перекус',
+      weight: '',
+      calories: '',
+      proteins: '',
+      fats: '',
+      carbohydrates: '',
+      date: '',
+    });
+    setError(null);
   };
 
   return (
@@ -89,12 +169,20 @@ function MealsList() {
                       <td>{meal.fats?.toFixed(1)}</td>
                       <td>{meal.carbohydrates?.toFixed(1)}</td>
                       <td>
-                        <button
-                          className="delete-btn"
-                          onClick={() => handleDelete(meal.id)}
-                        >
-                          Удалить
-                        </button>
+                        <div className="action-buttons">
+                          <button
+                            className="edit-btn"
+                            onClick={() => handleEdit(meal)}
+                          >
+                            Редактировать
+                          </button>
+                          <button
+                            className="delete-btn"
+                            onClick={() => handleDelete(meal.id)}
+                          >
+                            Удалить
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -103,6 +191,144 @@ function MealsList() {
             </div>
           )}
         </>
+      )}
+
+      {editingMeal && (
+        <div className="modal-overlay" onClick={handleCancelEdit}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h2>Редактировать прием пищи</h2>
+            <form onSubmit={handleSaveEdit}>
+              <div className="form-group">
+                <label htmlFor="edit-name">Название *</label>
+                <input
+                  type="text"
+                  id="edit-name"
+                  name="name"
+                  value={editFormData.name}
+                  onChange={handleEditFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-meal-type">Тип приема пищи *</label>
+                <select
+                  id="edit-meal-type"
+                  name="mealType"
+                  value={editFormData.mealType}
+                  onChange={handleEditFormChange}
+                  required
+                >
+                  <option value="Завтрак">Завтрак</option>
+                  <option value="Обед">Обед</option>
+                  <option value="Ужин">Ужин</option>
+                  <option value="Перекус">Перекус</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-date">Дата *</label>
+                <input
+                  type="date"
+                  id="edit-date"
+                  name="date"
+                  value={editFormData.date}
+                  onChange={handleEditFormChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-weight">Вес (граммы) *</label>
+                <input
+                  type="number"
+                  id="edit-weight"
+                  name="weight"
+                  value={editFormData.weight}
+                  onChange={handleEditFormChange}
+                  required
+                  min="1"
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-calories">Калории *</label>
+                <input
+                  type="number"
+                  id="edit-calories"
+                  name="calories"
+                  value={editFormData.calories}
+                  onChange={handleEditFormChange}
+                  required
+                  min="0"
+                  step="0.1"
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-proteins">Белки (г) *</label>
+                <input
+                  type="number"
+                  id="edit-proteins"
+                  name="proteins"
+                  value={editFormData.proteins}
+                  onChange={handleEditFormChange}
+                  required
+                  min="0"
+                  step="0.1"
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-fats">Жиры (г) *</label>
+                <input
+                  type="number"
+                  id="edit-fats"
+                  name="fats"
+                  value={editFormData.fats}
+                  onChange={handleEditFormChange}
+                  required
+                  min="0"
+                  step="0.1"
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="edit-carbohydrates">Углеводы (г) *</label>
+                <input
+                  type="number"
+                  id="edit-carbohydrates"
+                  name="carbohydrates"
+                  value={editFormData.carbohydrates}
+                  onChange={handleEditFormChange}
+                  required
+                  min="0"
+                  step="0.1"
+                />
+              </div>
+
+              {error && <div className="error-message">{error}</div>}
+
+              <div className="modal-buttons">
+                <button
+                  type="button"
+                  className="cancel-btn"
+                  onClick={handleCancelEdit}
+                  disabled={saving}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  className="save-btn"
+                  disabled={saving}
+                >
+                  {saving ? 'Сохранение...' : 'Сохранить'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );
