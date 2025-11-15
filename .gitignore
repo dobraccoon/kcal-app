@@ -29,7 +29,6 @@ out/
 !/gradle/wrapper/gradle-wrapper.properties
 
 ### IntelliJ IDEA ###
-.idea/
 *.iml
 *.iws
 *.ipr
@@ -45,6 +44,10 @@ out/
 .idea/**/gradle.xml
 .idea/**/jarRepositories.xml
 .idea/**/libraries
+
+# Разрешаем коммит конфигурации Data Sources (но не локальных настроек)
+!.idea/dataSources.xml
+!.idea/dataSources.local.xml
 
 # IntelliJ compiler output
 out/
