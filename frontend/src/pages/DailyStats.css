@@ -1,0 +1,117 @@
+.daily-stats {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.daily-stats h1 {
+  margin-bottom: 2rem;
+  color: #2c3e50;
+}
+
+.date-selector {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.date-selector label {
+  font-weight: 500;
+  color: #2c3e50;
+}
+
+.date-selector input {
+  padding: 0.5rem;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.stats-container {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.stat-card {
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card.calories {
+  border-top: 4px solid #e74c3c;
+}
+
+.stat-card.proteins {
+  border-top: 4px solid #3498db;
+}
+
+.stat-card.carbohydrates {
+  border-top: 4px solid #f39c12;
+}
+
+.stat-card.fats {
+  border-top: 4px solid #9b59b6;
+}
+
+.stat-label {
+  font-size: 1rem;
+  color: #7f8c8d;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+.date-info {
+  text-align: center;
+  color: #7f8c8d;
+  font-size: 0.9rem;
+  padding-top: 1rem;
+  border-top: 1px solid #dee2e6;
+}
+
+.loading,
+.error,
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1rem;
+}
+
+.error {
+  color: #e74c3c;
+}
+
+.empty-state {
+  color: #7f8c8d;
+  background: white;
+  border-radius: 12px;
+  padding: 3rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
