@@ -1,9 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import Dashboard from './pages/Dashboard';
-import AddProduct from './pages/AddProduct';
+import Products from './pages/Products';
 import AddMeal from './pages/AddMeal';
-import MealsList from './pages/MealsList';
 import DailyStats from './pages/DailyStats';
 import Profile from './pages/Profile';
 import Login from './pages/Login';
@@ -54,9 +53,8 @@ function App() {
               </Link>
               <div className="nav-links">
                 <Link to="/" className="nav-link">Главная</Link>
-                <Link to="/add-product" className="nav-link">Продукт</Link>
+                <Link to="/products" className="nav-link">Продукты</Link>
                 <Link to="/add-meal" className="nav-link">Прием пищи</Link>
-                <Link to="/meals" className="nav-link">Приемы</Link>
                 <Link to="/stats" className="nav-link">Статистика</Link>
                 <Link to="/profile" className="nav-link">Профиль</Link>
               </div>
@@ -79,27 +77,19 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/add-product"
-              element={
-                <ProtectedRoute>
-                  <AddProduct />
-                </ProtectedRoute>
-              }
-            />
+                  <Route
+                    path="/products"
+                    element={
+                      <ProtectedRoute>
+                        <Products />
+                      </ProtectedRoute>
+                    }
+                  />
             <Route
               path="/add-meal"
               element={
                 <ProtectedRoute>
                   <AddMeal />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/meals"
-              element={
-                <ProtectedRoute>
-                  <MealsList />
                 </ProtectedRoute>
               }
             />
