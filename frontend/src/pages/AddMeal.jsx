@@ -1,33 +1,83 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { productsApi } from '../api/products';
 import { mealsApi } from '../api/meals';
 import './AddMeal.css';
 
 function AddMeal() {
-  const [products, setProducts] = useState([]);
-  const [selectedProduct, setSelectedProduct] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [weight, setWeight] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState(null);
   const [error, setError] = useState(null);
+  const [showResults, setShowResults] = useState(false);
+  const searchTimeoutRef = useRef(null);
+  const resultsRef = useRef(null);
 
   useEffect(() => {
-    loadProducts();
+    // Закрываем результаты при клике вне области
+    const handleClickOutside = (event) => {
+      if (resultsRef.current && !resultsRef.current.contains(event.target)) {
+        setShowResults(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      // Очищаем таймер при размонтировании
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
   }, []);
 
-  const loadProducts = async () => {
-    try {
-      setLoadingProducts(true);
-      const response = await productsApi.getAll();
-      setProducts(response.data);
-    } catch (err) {
-      setError('Ошибка при загрузке продуктов');
-      console.error(err);
-    } finally {
-      setLoadingProducts(false);
+  const searchProducts = async (query) => {
+    if (!query || query.trim().length < 2) {
+      setSearchResults([]);
+      setShowResults(false);
+      return;
     }
+
+    try {
+      setSearching(true);
+      const response = await productsApi.search(query.trim());
+      setSearchResults(response.data);
+      setShowResults(true);
+    } catch (err) {
+      setError('Ошибка при поиске продуктов');
+      console.error(err);
+      setSearchResults([]);
+    } finally {
+      setSearching(false);
+    }
+  };
+
+  const handleSearchChange = (e) => {
+    const value = e.target.value;
+    setSearchQuery(value);
+    setSelectedProduct(null);
+    setError(null);
+
+    // Очищаем предыдущий таймер
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    // Устанавливаем новый таймер для debounce
+    searchTimeoutRef.current = setTimeout(() => {
+      searchProducts(value);
+    }, 300);
+  };
+
+  const handleProductSelect = (product) => {
+    setSelectedProduct(product);
+    setSearchQuery(product.name);
+    setShowResults(false);
+    setError(null);
   };
 
   const handleSubmit = async (e) => {
@@ -49,9 +99,12 @@ function AddMeal() {
         return;
       }
 
-      await mealsApi.addMealFromProductWithDate(selectedProduct, weightNum, date);
+      await mealsApi.addMealFromProductWithDate(selectedProduct.id, weightNum, date);
       setMessage('Продукт успешно добавлен в прием пищи!');
       setWeight('');
+      setSearchQuery('');
+      setSelectedProduct(null);
+      setSearchResults([]);
     } catch (err) {
       setError(err.response?.data?.message || 'Ошибка при добавлении продукта в прием пищи');
       console.error(err);
@@ -76,24 +129,55 @@ function AddMeal() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="product">Продукт *</label>
-          {loadingProducts ? (
-            <div className="loading">Загрузка продуктов...</div>
-          ) : (
-            <select
-              id="product"
-              value={selectedProduct}
-              onChange={(e) => setSelectedProduct(e.target.value)}
+          <label htmlFor="product-search">Поиск продукта *</label>
+          <div className="search-container" ref={resultsRef}>
+            <input
+              type="text"
+              id="product-search"
+              value={searchQuery}
+              onChange={handleSearchChange}
+              onFocus={() => {
+                if (searchResults.length > 0) {
+                  setShowResults(true);
+                }
+              }}
+              placeholder="Введите название продукта (минимум 2 символа)"
               required
-            >
-              <option value="">Выберите продукт</option>
-              {products.map((product) => (
-                <option key={product.id} value={product.id}>
-                  {product.name} ({product.calories} ккал/100г)
-                </option>
-              ))}
-            </select>
-          )}
+              autoComplete="off"
+            />
+            {searching && (
+              <div className="search-loading">Поиск...</div>
+            )}
+            {showResults && searchResults.length > 0 && (
+              <div className="search-results">
+                {searchResults.map((product) => (
+                  <div
+                    key={product.id}
+                    className={`search-result-item ${
+                      selectedProduct?.id === product.id ? 'selected' : ''
+                    }`}
+                    onClick={() => handleProductSelect(product)}
+                  >
+                    <div className="product-name">{product.name}</div>
+                    <div className="product-info">
+                      {product.calories} ккал/100г | Б: {product.proteins}г | 
+                      У: {product.carbohydrates}г | Ж: {product.fats}г
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {showResults && searchQuery.length >= 2 && !searching && searchResults.length === 0 && (
+              <div className="search-results">
+                <div className="search-no-results">Продукты не найдены</div>
+              </div>
+            )}
+            {selectedProduct && (
+              <div className="selected-product-info">
+                Выбран: <strong>{selectedProduct.name}</strong> ({selectedProduct.calories} ккал/100г)
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="form-group">
@@ -112,7 +196,7 @@ function AddMeal() {
         {message && <div className="message success">{message}</div>}
         {error && <div className="message error">{error}</div>}
 
-        <button type="submit" className="submit-btn" disabled={loading || loadingProducts}>
+        <button type="submit" className="submit-btn" disabled={loading || !selectedProduct}>
           {loading ? 'Добавление...' : 'Добавить в прием пищи'}
         </button>
       </form>
