@@ -7,6 +7,7 @@ function DailyStats() {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [calorieLimit, setCalorieLimit] = useState(null);
 
   const handlePreviousDay = () => {
     const currentDate = new Date(date);
@@ -45,6 +46,35 @@ function DailyStats() {
   useEffect(() => {
     loadStats();
   }, [date]);
+
+  // Загружаем и отслеживаем изменения лимита калорий
+  useEffect(() => {
+    // Загружаем лимит калорий из localStorage
+    const savedLimit = localStorage.getItem('dailyCalorieLimit');
+    if (savedLimit) {
+      setCalorieLimit(parseInt(savedLimit));
+    }
+    
+    // Слушаем изменения в localStorage (если лимит изменится в другой вкладке)
+    const handleStorageChange = () => {
+      const limit = localStorage.getItem('dailyCalorieLimit');
+      setCalorieLimit(limit ? parseInt(limit) : null);
+    };
+    
+    // Слушаем кастомное событие для обновления в той же вкладке
+    const handleCalorieLimitUpdate = () => {
+      const limit = localStorage.getItem('dailyCalorieLimit');
+      setCalorieLimit(limit ? parseInt(limit) : null);
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('calorieLimitUpdated', handleCalorieLimitUpdate);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('calorieLimitUpdated', handleCalorieLimitUpdate);
+    };
+  }, []);
 
   // Обработка навигации с клавиатуры
   useEffect(() => {
@@ -143,12 +173,40 @@ function DailyStats() {
 
       {!loading && !error && stats && (
         <div className="stats-container">
+          {calorieLimit && (
+            <div className="calorie-limit-section">
+              <div className="calorie-limit-header">
+                <span className="calorie-limit-label">Дневной лимит: {calorieLimit} ккал</span>
+                <span className="calorie-progress-text">
+                  {Math.round(stats.caloriesSum || 0)} / {calorieLimit} ккал
+                </span>
+              </div>
+              <div className="calorie-progress-bar">
+                <div 
+                  className="calorie-progress-fill"
+                  style={{
+                    width: `${Math.min(100, ((stats.caloriesSum || 0) / calorieLimit) * 100)}%`,
+                    backgroundColor: (stats.caloriesSum || 0) > calorieLimit ? '#e74c3c' : '#27ae60'
+                  }}
+                />
+              </div>
+              <div className="calorie-progress-percent">
+                {Math.round(((stats.caloriesSum || 0) / calorieLimit) * 100)}% от лимита
+              </div>
+            </div>
+          )}
+
           <div className="stats-grid">
             <div className="stat-card calories">
               <div className="stat-label">Калории</div>
               <div className="stat-value">
                 {Math.round(stats.caloriesSum || 0)} ккал
               </div>
+              {calorieLimit && (
+                <div className="stat-sublabel">
+                  из {calorieLimit} ккал
+                </div>
+              )}
             </div>
             <div className="stat-card proteins">
               <div className="stat-label">Белки</div>
