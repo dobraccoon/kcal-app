@@ -54,12 +54,14 @@ function App() {
               </Link>
               <div className="nav-links">
                 <Link to="/" className="nav-link">Главная</Link>
-                <Link to="/add-product" className="nav-link">Добавить продукт</Link>
-                <Link to="/add-meal" className="nav-link">Добавить прием пищи</Link>
-                <Link to="/meals" className="nav-link">Приемы пищи</Link>
+                <Link to="/add-product" className="nav-link">Продукт</Link>
+                <Link to="/add-meal" className="nav-link">Прием пищи</Link>
+                <Link to="/meals" className="nav-link">Приемы</Link>
                 <Link to="/stats" className="nav-link">Статистика</Link>
                 <Link to="/profile" className="nav-link">Профиль</Link>
-                <span className="nav-user">Пользователь: {username}</span>
+              </div>
+              <div className="nav-right">
+                <span className="nav-user">{username}</span>
                 <button onClick={handleLogout} className="nav-logout">Выйти</button>
               </div>
             </div>

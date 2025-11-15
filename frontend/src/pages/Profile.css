@@ -1,135 +1,101 @@
 .profile {
-  max-width: 800px;
+  max-width: var(--max-width-lg);
   margin: 0 auto;
 }
 
 .profile h1 {
-  margin-bottom: 2rem;
-  color: #2c3e50;
+  margin-bottom: var(--spacing-xl);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
 }
 
 .profile-section {
-  background: white;
-  border-radius: 12px;
-  padding: 2rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: var(--color-bg-primary);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-md);
 }
 
 .profile-section h2 {
-  margin-bottom: 1rem;
-  color: #2c3e50;
-  font-size: 1.5rem;
+  margin-bottom: var(--spacing-md);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
 }
 
 .section-description {
-  color: #7f8c8d;
-  margin-bottom: 2rem;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-xl);
   line-height: 1.6;
 }
 
 .limit-form {
-  margin-top: 1.5rem;
-}
-
-.form-group {
-  margin-bottom: 1.5rem;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  color: #2c3e50;
-  font-weight: 500;
+  margin-top: var(--spacing-lg);
 }
 
 .form-group input {
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  font-size: 1rem;
-  transition: border-color 0.3s;
   max-width: 300px;
-}
-
-.form-group input:focus {
-  outline: none;
-  border-color: #3498db;
 }
 
 .form-actions {
   display: flex;
-  gap: 1rem;
+  gap: var(--spacing-md);
   flex-wrap: wrap;
 }
 
 .save-btn {
   padding: 0.75rem 2rem;
-  background-color: #27ae60;
+  background-color: var(--color-success);
   color: white;
   border: none;
-  border-radius: 6px;
-  font-size: 1rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color var(--transition-normal);
 }
 
 .save-btn:hover {
-  background-color: #229954;
+  background-color: var(--color-success-dark);
 }
 
 .clear-btn {
   padding: 0.75rem 2rem;
-  background-color: #95a5a6;
+  background-color: var(--color-text-secondary);
   color: white;
   border: none;
-  border-radius: 6px;
-  font-size: 1rem;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-base);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: background-color var(--transition-normal);
 }
 
 .clear-btn:hover {
-  background-color: #7f8c8d;
-}
-
-.message {
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
-}
-
-.message.success {
-  background-color: #d4edda;
-  color: #155724;
-  border: 1px solid #c3e6cb;
-}
-
-.message.error {
-  background-color: #f8d7da;
-  color: #721c24;
-  border: 1px solid #f5c6cb;
+  background-color: #6c757d;
 }
 
 .current-limit {
-  margin-top: 2rem;
-  padding: 1rem;
+  margin-top: var(--spacing-xl);
+  padding: var(--spacing-md);
   background-color: #e8f5e9;
-  border-radius: 6px;
-  color: #2c3e50;
-  font-size: 1rem;
+  border-radius: var(--radius-md);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-base);
 }
 
 .current-limit strong {
-  color: #27ae60;
+  color: var(--color-success);
 }
 
 @media (max-width: 768px) {
+  .profile {
+    max-width: 100%;
+  }
+  
   .profile-section {
-    padding: 1.5rem;
+    padding: var(--spacing-lg);
   }
 
   .form-group input {
@@ -145,4 +111,3 @@
     width: 100%;
   }
 }
-
