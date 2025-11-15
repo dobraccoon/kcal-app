@@ -23,16 +23,16 @@ public class ProductDto {
     @Schema(description = "Вес в граммах (на 100г)", example = "100")
     private Integer weight;
 
-    @Schema(description = "Калории на 100г", example = "52.0")
-    private Double calories;
+    @Schema(description = "Калории на 100г", example = "52")
+    private Integer calories;
 
-    @Schema(description = "Белки на 100г", example = "0.3")
-    private Double proteins;
+    @Schema(description = "Белки на 100г", example = "0")
+    private Integer proteins;
 
-    @Schema(description = "Углеводы на 100г", example = "13.8")
-    private Double carbohydrates;
+    @Schema(description = "Углеводы на 100г", example = "14")
+    private Integer carbohydrates;
 
-    @Schema(description = "Жиры на 100г", example = "0.2")
-    private Double fats;
+    @Schema(description = "Жиры на 100г", example = "0")
+    private Integer fats;
 }
 

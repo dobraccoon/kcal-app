@@ -27,16 +27,16 @@ public class Meal {
     private Integer weight; // вес в граммах
 
     @Column(nullable = false)
-    private Double calories; // калории
+    private Integer calories; // калории
 
     @Column(nullable = false)
-    private Double proteins; // белки
+    private Integer proteins; // белки
 
     @Column(nullable = false)
-    private Double carbohydrates; // углеводы
+    private Integer carbohydrates; // углеводы
 
     @Column(nullable = false)
-    private Double fats; // жиры
+    private Integer fats; // жиры
 
     @Column(nullable = false)
     private LocalDate date;

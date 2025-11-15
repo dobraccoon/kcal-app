@@ -56,14 +56,20 @@ function MealsList() {
     setEditingMeal(meal);
     // Форматируем дату для input type="date" (YYYY-MM-DD)
     const mealDate = meal.date ? (typeof meal.date === 'string' ? meal.date.split('T')[0] : meal.date) : date;
+    // Преобразуем числовые значения в целые числа
+    const normalizeNumber = (val) => {
+      if (val == null) return '';
+      // Округляем до целого числа
+      return String(Math.round(Number(val)));
+    };
     setEditFormData({
       name: meal.name || '',
       mealType: meal.mealType || 'Перекус',
-      weight: meal.weight || '',
-      calories: meal.calories || '',
-      proteins: meal.proteins || '',
-      fats: meal.fats || '',
-      carbohydrates: meal.carbohydrates || '',
+      weight: normalizeNumber(meal.weight),
+      calories: normalizeNumber(meal.calories),
+      proteins: normalizeNumber(meal.proteins),
+      fats: normalizeNumber(meal.fats),
+      carbohydrates: normalizeNumber(meal.carbohydrates),
       date: mealDate,
     });
     setError(null);
@@ -86,11 +92,11 @@ function MealsList() {
       const updateData = {
         name: editFormData.name,
         mealType: editFormData.mealType,
-        weight: parseInt(editFormData.weight),
-        calories: parseFloat(editFormData.calories),
-        proteins: parseFloat(editFormData.proteins),
-        fats: parseFloat(editFormData.fats),
-        carbohydrates: parseFloat(editFormData.carbohydrates),
+        weight: parseInt(editFormData.weight) || 0,
+        calories: parseInt(editFormData.calories) || 0,
+        proteins: parseInt(editFormData.proteins) || 0,
+        fats: parseInt(editFormData.fats) || 0,
+        carbohydrates: parseInt(editFormData.carbohydrates) || 0,
         date: editFormData.date,
       };
 
@@ -164,10 +170,10 @@ function MealsList() {
                       <td>{meal.name}</td>
                       <td>{meal.mealType || 'Перекус'}</td>
                       <td>{meal.weight}</td>
-                      <td>{meal.calories?.toFixed(1)}</td>
-                      <td>{meal.proteins?.toFixed(1)}</td>
-                      <td>{meal.fats?.toFixed(1)}</td>
-                      <td>{meal.carbohydrates?.toFixed(1)}</td>
+                      <td>{Math.round(meal.calories || 0)}</td>
+                      <td>{Math.round(meal.proteins || 0)}</td>
+                      <td>{Math.round(meal.fats || 0)}</td>
+                      <td>{Math.round(meal.carbohydrates || 0)}</td>
                       <td>
                         <div className="action-buttons">
                           <button
@@ -261,7 +267,6 @@ function MealsList() {
                   onChange={handleEditFormChange}
                   required
                   min="0"
-                  step="0.1"
                 />
               </div>
 
@@ -275,7 +280,6 @@ function MealsList() {
                   onChange={handleEditFormChange}
                   required
                   min="0"
-                  step="0.1"
                 />
               </div>
 
@@ -289,7 +293,6 @@ function MealsList() {
                   onChange={handleEditFormChange}
                   required
                   min="0"
-                  step="0.1"
                 />
               </div>
 
@@ -303,7 +306,6 @@ function MealsList() {
                   onChange={handleEditFormChange}
                   required
                   min="0"
-                  step="0.1"
                 />
               </div>
 

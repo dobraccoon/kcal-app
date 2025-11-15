@@ -24,17 +24,17 @@ public class MealDto {
     @Schema(description = "Вес в граммах", example = "150")
     private Integer weight;
 
-    @Schema(description = "Калории", example = "78.0")
-    private Double calories;
+    @Schema(description = "Калории", example = "78")
+    private Integer calories;
 
-    @Schema(description = "Белки", example = "0.45")
-    private Double proteins;
+    @Schema(description = "Белки", example = "0")
+    private Integer proteins;
 
-    @Schema(description = "Углеводы", example = "20.7")
-    private Double carbohydrates;
+    @Schema(description = "Углеводы", example = "21")
+    private Integer carbohydrates;
 
-    @Schema(description = "Жиры", example = "0.3")
-    private Double fats;
+    @Schema(description = "Жиры", example = "0")
+    private Integer fats;
 
     @Schema(description = "Дата", example = "2024-01-15")
     private LocalDate date;

@@ -14,8 +14,8 @@ import java.time.LocalDate;
 @Builder
 @Schema(description = "Ответ с суммарными калориями за дату")
 public class CaloriesResponseDto {
-    @Schema(description = "Суммарное количество калорий", example = "2500.0")
-    private Double caloriesSum;
+    @Schema(description = "Суммарное количество калорий", example = "2500")
+    private Integer caloriesSum;
 
     @Schema(description = "Дата", example = "2024-01-15")
     private LocalDate date;

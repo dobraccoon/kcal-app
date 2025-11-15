@@ -26,19 +26,19 @@ public class ProductRequestDto {
 
     @NotNull(message = "Калории не могут быть null")
     @Positive(message = "Калории должны быть положительными")
-    @Schema(description = "Калории на 100г", example = "52.0", required = true)
-    private Double calories;
+    @Schema(description = "Калории на 100г", example = "52", required = true)
+    private Integer calories;
 
     @NotNull(message = "Белки не могут быть null")
-    @Schema(description = "Белки на 100г", example = "0.3", required = true)
-    private Double proteins;
+    @Schema(description = "Белки на 100г", example = "0", required = true)
+    private Integer proteins;
 
     @NotNull(message = "Углеводы не могут быть null")
-    @Schema(description = "Углеводы на 100г", example = "13.8", required = true)
-    private Double carbohydrates;
+    @Schema(description = "Углеводы на 100г", example = "14", required = true)
+    private Integer carbohydrates;
 
     @NotNull(message = "Жиры не могут быть null")
-    @Schema(description = "Жиры на 100г", example = "0.2", required = true)
-    private Double fats;
+    @Schema(description = "Жиры на 100г", example = "0", required = true)
+    private Integer fats;
 }
 

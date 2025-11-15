@@ -28,20 +28,20 @@ public class MealRequestDto {
 
     @NotNull(message = "Калории не могут быть null")
     @Positive(message = "Калории должны быть положительными")
-    @Schema(description = "Калории", example = "78.0", required = true)
-    private Double calories;
+    @Schema(description = "Калории", example = "78", required = true)
+    private Integer calories;
 
     @NotNull(message = "Белки не могут быть null")
-    @Schema(description = "Белки", example = "0.45", required = true)
-    private Double proteins;
+    @Schema(description = "Белки", example = "0", required = true)
+    private Integer proteins;
 
     @NotNull(message = "Углеводы не могут быть null")
-    @Schema(description = "Углеводы", example = "20.7", required = true)
-    private Double carbohydrates;
+    @Schema(description = "Углеводы", example = "21", required = true)
+    private Integer carbohydrates;
 
     @NotNull(message = "Жиры не могут быть null")
-    @Schema(description = "Жиры", example = "0.3", required = true)
-    private Double fats;
+    @Schema(description = "Жиры", example = "0", required = true)
+    private Integer fats;
 
     @Schema(description = "Дата", example = "2024-01-15")
     private LocalDate date;

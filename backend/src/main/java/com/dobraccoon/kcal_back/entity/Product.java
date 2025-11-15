@@ -26,15 +26,15 @@ public class Product {
     private Integer weight; // вес в граммах на 100г
 
     @Column(nullable = false)
-    private Double calories; // калории на 100г
+    private Integer calories; // калории на 100г
 
     @Column(nullable = false)
-    private Double proteins; // белки на 100г
+    private Integer proteins; // белки на 100г
 
     @Column(nullable = false)
-    private Double carbohydrates; // углеводы на 100г
+    private Integer carbohydrates; // углеводы на 100г
 
     @Column(nullable = false)
-    private Double fats; // жиры на 100г
+    private Integer fats; // жиры на 100г
 }
 

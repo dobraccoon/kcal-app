@@ -50,25 +50,25 @@ function Dashboard() {
         <div className="stat-card calories">
           <div className="stat-label">Калории</div>
           <div className="stat-value">
-            {stats?.caloriesSum?.toFixed(1) || '0.0'} ккал
+            {Math.round(stats?.caloriesSum || 0)} ккал
           </div>
         </div>
         <div className="stat-card proteins">
           <div className="stat-label">Белки</div>
           <div className="stat-value">
-            {stats?.proteinsSum?.toFixed(1) || '0.0'} г
+            {Math.round(stats?.proteinsSum || 0)} г
           </div>
         </div>
         <div className="stat-card fats">
           <div className="stat-label">Жиры</div>
           <div className="stat-value">
-            {stats?.fatsSum?.toFixed(1) || '0.0'} г
+            {Math.round(stats?.fatsSum || 0)} г
           </div>
         </div>
         <div className="stat-card carbohydrates">
           <div className="stat-label">Углеводы</div>
           <div className="stat-value">
-            {stats?.carbohydratesSum?.toFixed(1) || '0.0'} г
+            {Math.round(stats?.carbohydratesSum || 0)} г
           </div>
         </div>
       </div>

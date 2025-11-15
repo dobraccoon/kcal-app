@@ -27,12 +27,12 @@ public class MealService {
     public MealDto addMealFromProduct(UUID productId, Integer weight, LocalDate date, String mealTypeStr) {
         Product product = productService.getProductEntityById(productId);
         
-        // Рассчитываем калории и БЖУ на основе веса
+        // Рассчитываем калории и БЖУ на основе веса (округляем до целых)
         double ratio = weight / 100.0;
-        double calories = product.getCalories() * ratio;
-        double proteins = product.getProteins() * ratio;
-        double carbohydrates = product.getCarbohydrates() * ratio;
-        double fats = product.getFats() * ratio;
+        Integer calories = (int) Math.round(product.getCalories() * ratio);
+        Integer proteins = (int) Math.round(product.getProteins() * ratio);
+        Integer carbohydrates = (int) Math.round(product.getCarbohydrates() * ratio);
+        Integer fats = (int) Math.round(product.getFats() * ratio);
 
         // Парсим тип приема пищи
         MealType mealType = parseMealType(mealTypeStr != null ? mealTypeStr : "Перекус");
@@ -101,9 +101,12 @@ public class MealService {
     }
 
     public CaloriesResponseDto getCaloriesByDate(LocalDate date) {
-        Double caloriesSum = mealRepository.sumCaloriesByDate(date);
+        List<Meal> meals = mealRepository.findByDate(date);
+        Integer caloriesSum = meals.stream()
+                .mapToInt(Meal::getCalories)
+                .sum();
         return CaloriesResponseDto.builder()
-                .caloriesSum(caloriesSum != null ? caloriesSum : 0.0)
+                .caloriesSum(caloriesSum)
                 .date(date)
                 .build();
     }
@@ -114,26 +117,26 @@ public class MealService {
         // Если нет записей, возвращаем нули
         if (meals.isEmpty()) {
             return CaloriesPfcResponseDto.builder()
-                    .caloriesSum(0.0)
-                    .proteinsSum(0.0)
-                    .carbohydratesSum(0.0)
-                    .fatsSum(0.0)
+                    .caloriesSum(0)
+                    .proteinsSum(0)
+                    .carbohydratesSum(0)
+                    .fatsSum(0)
                     .date(date)
                     .build();
         }
         
         // Суммируем вручную для надежности
-        double caloriesSum = meals.stream()
-                .mapToDouble(Meal::getCalories)
+        Integer caloriesSum = meals.stream()
+                .mapToInt(Meal::getCalories)
                 .sum();
-        double proteinsSum = meals.stream()
-                .mapToDouble(Meal::getProteins)
+        Integer proteinsSum = meals.stream()
+                .mapToInt(Meal::getProteins)
                 .sum();
-        double carbohydratesSum = meals.stream()
-                .mapToDouble(Meal::getCarbohydrates)
+        Integer carbohydratesSum = meals.stream()
+                .mapToInt(Meal::getCarbohydrates)
                 .sum();
-        double fatsSum = meals.stream()
-                .mapToDouble(Meal::getFats)
+        Integer fatsSum = meals.stream()
+                .mapToInt(Meal::getFats)
                 .sum();
         
         return CaloriesPfcResponseDto.builder()

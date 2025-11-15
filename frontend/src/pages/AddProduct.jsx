@@ -32,11 +32,11 @@ function AddProduct() {
     try {
       const data = {
         name: formData.name,
-        weight: parseInt(formData.weight),
-        calories: parseFloat(formData.calories),
-        proteins: parseFloat(formData.proteins),
-        carbohydrates: parseFloat(formData.carbohydrates),
-        fats: parseFloat(formData.fats),
+        weight: parseInt(formData.weight) || 0,
+        calories: parseInt(formData.calories) || 0,
+        proteins: parseInt(formData.proteins) || 0,
+        carbohydrates: parseInt(formData.carbohydrates) || 0,
+        fats: parseInt(formData.fats) || 0,
       };
 
       await productsApi.create(data);
@@ -99,8 +99,7 @@ function AddProduct() {
             onChange={handleChange}
             required
             min="0"
-            step="0.1"
-            placeholder="52.0"
+            placeholder="52"
           />
         </div>
 
@@ -114,8 +113,7 @@ function AddProduct() {
             onChange={handleChange}
             required
             min="0"
-            step="0.1"
-            placeholder="0.3"
+            placeholder="0"
           />
         </div>
 
@@ -129,8 +127,7 @@ function AddProduct() {
             onChange={handleChange}
             required
             min="0"
-            step="0.1"
-            placeholder="0.2"
+            placeholder="0"
           />
         </div>
 
@@ -144,8 +141,7 @@ function AddProduct() {
             onChange={handleChange}
             required
             min="0"
-            step="0.1"
-            placeholder="13.8"
+            placeholder="14"
           />
         </div>
 
