@@ -16,19 +16,87 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.date-selector label {
-  font-weight: 500;
+.date-nav-btn {
+  background: #3498db;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+  flex-shrink: 0;
+}
+
+.date-nav-btn:hover:not(:disabled) {
+  background: #2980b9;
+  transform: scale(1.05);
+}
+
+.date-nav-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.date-nav-btn:disabled {
+  background: #bdc3c7;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.date-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 200px;
+}
+
+.date-display-text {
+  font-size: 1.1rem;
+  font-weight: 600;
   color: #2c3e50;
+  text-align: center;
+  text-transform: capitalize;
 }
 
-.date-selector input {
+.date-input {
   padding: 0.5rem;
   border: 1px solid #ddd;
   border-radius: 6px;
-  font-size: 1rem;
+  font-size: 0.9rem;
+  text-align: center;
+  max-width: 150px;
+}
+
+.date-today-btn {
+  background: #27ae60;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+  flex-shrink: 0;
+}
+
+.date-today-btn:hover {
+  background: #229954;
+  transform: scale(1.05);
+}
+
+.date-today-btn:active {
+  transform: scale(0.95);
 }
 
 .stats-container {
@@ -113,5 +181,25 @@
   border-radius: 12px;
   padding: 3rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 768px) {
+  .date-selector {
+    padding: 1rem;
+  }
+
+  .date-display-text {
+    font-size: 0.95rem;
+  }
+
+  .date-nav-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .date-today-btn {
+    width: 100%;
+    margin-top: 0.5rem;
+  }
 }
 
