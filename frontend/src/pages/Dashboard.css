@@ -75,3 +75,101 @@
   color: #e74c3c;
 }
 
+.meals-section {
+  margin-top: 3rem;
+}
+
+.meals-section h2 {
+  margin-bottom: 1.5rem;
+  color: #2c3e50;
+  font-size: 1.5rem;
+}
+
+.empty-meals {
+  text-align: center;
+  padding: 2rem;
+  color: #7f8c8d;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.meals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.meal-item {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.meal-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.meal-info {
+  flex: 1;
+}
+
+.meal-name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #2c3e50;
+  margin-bottom: 0.25rem;
+}
+
+.meal-type {
+  font-size: 0.9rem;
+  color: #7f8c8d;
+}
+
+.meal-values {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+}
+
+.meal-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.meal-value-label {
+  font-size: 0.85rem;
+  color: #7f8c8d;
+  margin-bottom: 0.25rem;
+}
+
+.meal-value-number {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+@media (max-width: 768px) {
+  .meal-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .meal-values {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .meal-value {
+    align-items: flex-start;
+  }
+}
+

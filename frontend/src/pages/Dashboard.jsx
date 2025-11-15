@@ -4,30 +4,39 @@ import './Dashboard.css';
 
 function Dashboard() {
   const [stats, setStats] = useState(null);
+  const [meals, setMeals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    loadTodayStats();
+    loadTodayData();
   }, []);
 
-  const loadTodayStats = async () => {
+  const loadTodayData = async () => {
     try {
       setLoading(true);
       setError(null);
       const today = new Date().toISOString().split('T')[0];
-      const response = await mealsApi.getCaloriesAndPfcByDate(today);
-      setStats(response.data);
+      
+      // Загружаем статистику и список приемов пищи параллельно
+      const [statsResponse, mealsResponse] = await Promise.all([
+        mealsApi.getCaloriesAndPfcByDate(today),
+        mealsApi.getByDate(today)
+      ]);
+      
+      setStats(statsResponse.data);
+      setMeals(mealsResponse.data);
     } catch (err) {
       // Если ошибка, показываем нули вместо ошибки
       const today = new Date().toISOString().split('T')[0];
       setStats({
-        caloriesSum: 0.0,
-        proteinsSum: 0.0,
-        carbohydratesSum: 0.0,
-        fatsSum: 0.0,
+        caloriesSum: 0,
+        proteinsSum: 0,
+        carbohydratesSum: 0,
+        fatsSum: 0,
         date: today,
       });
+      setMeals([]);
       console.error('Ошибка при загрузке данных:', err);
     } finally {
       setLoading(false);
@@ -74,6 +83,36 @@ function Dashboard() {
       </div>
       <div className="date-info">
         Дата: {stats?.date ? new Date(stats.date).toLocaleDateString('ru-RU') : new Date().toLocaleDateString('ru-RU')}
+      </div>
+
+      <div className="meals-section">
+        <h2>Приемы пищи за сегодня</h2>
+        {meals.length === 0 ? (
+          <div className="empty-meals">
+            Нет приемов пищи за сегодня
+          </div>
+        ) : (
+          <div className="meals-list">
+            {meals.map((meal) => (
+              <div key={meal.id} className="meal-item">
+                <div className="meal-info">
+                  <div className="meal-name">{meal.name}</div>
+                  <div className="meal-type">{meal.mealType || 'Перекус'}</div>
+                </div>
+                <div className="meal-values">
+                  <div className="meal-value">
+                    <span className="meal-value-label">Вес:</span>
+                    <span className="meal-value-number">{meal.weight} г</span>
+                  </div>
+                  <div className="meal-value">
+                    <span className="meal-value-label">Ккал:</span>
+                    <span className="meal-value-number">{Math.round(meal.calories || 0)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
