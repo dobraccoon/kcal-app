@@ -17,10 +17,11 @@ public interface MealRepository extends JpaRepository<Meal, UUID> {
     @Query("SELECT COALESCE(SUM(m.calories), 0) FROM Meal m WHERE m.date = :date")
     Double sumCaloriesByDate(@Param("date") LocalDate date);
 
-    @Query("SELECT COALESCE(SUM(m.calories), 0), " +
-           "COALESCE(SUM(m.proteins), 0), " +
-           "COALESCE(SUM(m.carbohydrates), 0), " +
-           "COALESCE(SUM(m.fats), 0) " +
+    @Query("SELECT " +
+           "COALESCE(SUM(m.calories), 0.0), " +
+           "COALESCE(SUM(m.proteins), 0.0), " +
+           "COALESCE(SUM(m.carbohydrates), 0.0), " +
+           "COALESCE(SUM(m.fats), 0.0) " +
            "FROM Meal m WHERE m.date = :date")
     Object[] sumCaloriesAndPFCByDate(@Param("date") LocalDate date);
 }

@@ -87,8 +87,10 @@ public class MealService {
     }
 
     public CaloriesPfcResponseDto getCaloriesAndPfcByDate(LocalDate date) {
-        Object[] result = mealRepository.sumCaloriesAndPFCByDate(date);
-        if (result == null || result.length < 4) {
+        List<Meal> meals = mealRepository.findByDate(date);
+        
+        // Если нет записей, возвращаем нули
+        if (meals.isEmpty()) {
             return CaloriesPfcResponseDto.builder()
                     .caloriesSum(0.0)
                     .proteinsSum(0.0)
@@ -97,11 +99,26 @@ public class MealService {
                     .date(date)
                     .build();
         }
+        
+        // Суммируем вручную для надежности
+        double caloriesSum = meals.stream()
+                .mapToDouble(Meal::getCalories)
+                .sum();
+        double proteinsSum = meals.stream()
+                .mapToDouble(Meal::getProteins)
+                .sum();
+        double carbohydratesSum = meals.stream()
+                .mapToDouble(Meal::getCarbohydrates)
+                .sum();
+        double fatsSum = meals.stream()
+                .mapToDouble(Meal::getFats)
+                .sum();
+        
         return CaloriesPfcResponseDto.builder()
-                .caloriesSum(result[0] != null ? ((Number) result[0]).doubleValue() : 0.0)
-                .proteinsSum(result[1] != null ? ((Number) result[1]).doubleValue() : 0.0)
-                .carbohydratesSum(result[2] != null ? ((Number) result[2]).doubleValue() : 0.0)
-                .fatsSum(result[3] != null ? ((Number) result[3]).doubleValue() : 0.0)
+                .caloriesSum(caloriesSum)
+                .proteinsSum(proteinsSum)
+                .carbohydratesSum(carbohydratesSum)
+                .fatsSum(fatsSum)
                 .date(date)
                 .build();
     }
