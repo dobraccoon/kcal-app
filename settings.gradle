@@ -1,1 +1,4 @@
-rootProject.name = 'kcal-back'
+rootProject.name = 'kcal-app'
+
+include 'backend'
+

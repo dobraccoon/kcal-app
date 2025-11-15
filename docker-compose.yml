@@ -17,12 +17,14 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - kcal-network
 
-  app:
+  backend:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
-    container_name: kcal-back
+    container_name: kcal-backend
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,8 +37,27 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - ./build/libs:/app/libs
+      - ./backend/build/libs:/app/libs
+    networks:
+      - kcal-network
+
+  # Frontend будет добавлен позже
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: kcal-frontend
+  #   depends_on:
+  #     - backend
+  #   ports:
+  #     - "3000:3000"
+  #   networks:
+  #     - kcal-network
 
 volumes:
   postgres_data:
+
+networks:
+  kcal-network:
+    driver: bridge
 

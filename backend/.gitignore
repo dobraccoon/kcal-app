@@ -1,0 +1,92 @@
+### Java ###
+*.class
+*.log
+*.ctxt
+hs_err_pid*
+replay_pid*
+
+### Packaged files ###
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+### Gradle ###
+.gradle/
+build/
+out/
+!gradle-wrapper.jar
+
+### Gradle local files ###
+**/build/
+**/out/
+.gradle/
+*/.gradle/
+
+# Avoid ignoring Gradle wrapper properties
+!/gradle/wrapper/gradle-wrapper.properties
+
+### IntelliJ IDEA ###
+*.iml
+*.iws
+*.ipr
+
+# IDEA module/metadata/cache
+.idea/**/workspace.xml
+.idea/**/tasks.xml
+.idea/**/usage.statistics.xml
+.idea/**/dictionaries
+.idea/**/shelf
+.idea/**/modules.xml
+.idea/**/caches
+.idea/**/gradle.xml
+.idea/**/jarRepositories.xml
+.idea/**/libraries
+
+# Разрешаем коммит конфигурации Data Sources (но не локальных настроек)
+!.idea/dataSources.xml
+!.idea/dataSources.local.xml
+
+# IntelliJ compiler output
+out/
+
+### VSCode & Cursor ###
+.vscode/
+*.code-workspace
+cursor.json
+.cursor/
+**/.cursor/
+
+### Operating System ###
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+### Tools / Misc ###
+*.swp
+*.swo
+*.tmp
+*.temp
+*.orig
+
+# Local environment / secrets
+.env
+.env.*
+*.local
+
+### Logs ###
+logs/
+*.log
+*.log.*
