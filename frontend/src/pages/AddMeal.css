@@ -161,6 +161,10 @@
   cursor: not-allowed;
 }
 
+.submit-btn-after-form {
+  margin-top: 1.5rem;
+}
+
 .message {
   padding: 1rem;
   border-radius: 6px;

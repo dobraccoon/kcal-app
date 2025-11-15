@@ -395,7 +395,7 @@ function AddMeal() {
 
         <button 
           type="submit" 
-          className="submit-btn" 
+          className={`submit-btn ${showAddProductForm ? 'submit-btn-after-form' : ''}`}
           disabled={loading || (showAddProductForm ? false : !selectedProduct)}
         >
           {loading 
