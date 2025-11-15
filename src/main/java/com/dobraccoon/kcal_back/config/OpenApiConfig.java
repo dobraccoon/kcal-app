@@ -29,10 +29,7 @@ public class OpenApiConfig {
                 .servers(List.of(
                         new Server()
                                 .url("http://localhost:8080")
-                                .description("Локальный сервер разработки"),
-                        new Server()
-                                .url("https://api.kcal-back.com")
-                                .description("Продакшн сервер")
+                                .description("Локальный сервер разработки")
                 ));
     }
 }
