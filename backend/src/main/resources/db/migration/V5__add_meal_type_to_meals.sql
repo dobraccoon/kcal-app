@@ -8,6 +8,12 @@ UPDATE meals SET meal_type = 'SNACK' WHERE meal_type IS NULL;
 ALTER TABLE meals ALTER COLUMN meal_type SET NOT NULL;
 ALTER TABLE meals ALTER COLUMN meal_type SET DEFAULT 'SNACK';
 
+-- Обновляем типы приемов пищи для существующих данных (примерное распределение)
+UPDATE meals SET meal_type = 'BREAKFAST' WHERE name IN ('Банан', 'Овсянка', 'Молоко', 'Яйцо куриное', 'Хлеб белый', 'Масло сливочное') AND date >= CURRENT_DATE - 1;
+UPDATE meals SET meal_type = 'LUNCH' WHERE name IN ('Куриная грудка', 'Рис', 'Огурец') AND date = CURRENT_DATE - 2;
+UPDATE meals SET meal_type = 'DINNER' WHERE name IN ('Говядина', 'Гречка', 'Помидор') AND date = CURRENT_DATE - 1;
+UPDATE meals SET meal_type = 'SNACK' WHERE name IN ('Яблоко', 'Творог', 'Мед');
+
 -- Создаем индекс для быстрого поиска по типу приема пищи
 CREATE INDEX IF NOT EXISTS idx_meals_meal_type ON meals(meal_type);
 

@@ -44,6 +44,28 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
+.nav-user {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.9rem;
+  margin-left: 1rem;
+}
+
+.nav-logout {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background-color 0.3s;
+  margin-left: 1rem;
+}
+
+.nav-logout:hover {
+  background-color: #c0392b;
+}
+
 .main-content {
   flex: 1;
   max-width: 1200px;
@@ -61,6 +83,16 @@
   .nav-links {
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .nav-user {
+    margin-left: 0;
+    margin-top: 0.5rem;
+  }
+
+  .nav-logout {
+    margin-left: 0;
+    margin-top: 0.5rem;
   }
 
   .main-content {
