@@ -88,6 +88,15 @@ public class MealService {
 
     public CaloriesPfcResponseDto getCaloriesAndPfcByDate(LocalDate date) {
         Object[] result = mealRepository.sumCaloriesAndPFCByDate(date);
+        if (result == null || result.length < 4) {
+            return CaloriesPfcResponseDto.builder()
+                    .caloriesSum(0.0)
+                    .proteinsSum(0.0)
+                    .carbohydratesSum(0.0)
+                    .fatsSum(0.0)
+                    .date(date)
+                    .build();
+        }
         return CaloriesPfcResponseDto.builder()
                 .caloriesSum(result[0] != null ? ((Number) result[0]).doubleValue() : 0.0)
                 .proteinsSum(result[1] != null ? ((Number) result[1]).doubleValue() : 0.0)

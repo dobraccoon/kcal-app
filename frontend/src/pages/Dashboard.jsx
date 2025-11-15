@@ -19,8 +19,16 @@ function Dashboard() {
       const response = await mealsApi.getCaloriesAndPfcByDate(today);
       setStats(response.data);
     } catch (err) {
-      setError('Ошибка при загрузке данных');
-      console.error(err);
+      // Если ошибка, показываем нули вместо ошибки
+      const today = new Date().toISOString().split('T')[0];
+      setStats({
+        caloriesSum: 0.0,
+        proteinsSum: 0.0,
+        carbohydratesSum: 0.0,
+        fatsSum: 0.0,
+        date: today,
+      });
+      console.error('Ошибка при загрузке данных:', err);
     } finally {
       setLoading(false);
     }
@@ -31,15 +39,6 @@ function Dashboard() {
       <div className="dashboard">
         <h1>Главная</h1>
         <div className="loading">Загрузка...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="dashboard">
-        <h1>Главная</h1>
-        <div className="error">{error}</div>
       </div>
     );
   }
@@ -74,7 +73,7 @@ function Dashboard() {
         </div>
       </div>
       <div className="date-info">
-        Дата: {stats?.date || new Date().toLocaleDateString('ru-RU')}
+        Дата: {stats?.date ? new Date(stats.date).toLocaleDateString('ru-RU') : new Date().toLocaleDateString('ru-RU')}
       </div>
     </div>
   );
