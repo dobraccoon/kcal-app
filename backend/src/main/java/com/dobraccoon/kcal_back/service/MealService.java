@@ -2,6 +2,7 @@ package com.dobraccoon.kcal_back.service;
 
 import com.dobraccoon.kcal_back.dto.*;
 import com.dobraccoon.kcal_back.entity.Meal;
+import com.dobraccoon.kcal_back.entity.MealType;
 import com.dobraccoon.kcal_back.entity.Product;
 import com.dobraccoon.kcal_back.exception.ResourceNotFoundException;
 import com.dobraccoon.kcal_back.mapper.MealMapper;
@@ -23,7 +24,7 @@ public class MealService {
     private final MealMapper mealMapper;
 
     @Transactional
-    public MealDto addMealFromProduct(UUID productId, Integer weight, LocalDate date) {
+    public MealDto addMealFromProduct(UUID productId, Integer weight, LocalDate date, String mealTypeStr) {
         Product product = productService.getProductEntityById(productId);
         
         // Рассчитываем калории и БЖУ на основе веса
@@ -33,6 +34,9 @@ public class MealService {
         double carbohydrates = product.getCarbohydrates() * ratio;
         double fats = product.getFats() * ratio;
 
+        // Парсим тип приема пищи
+        MealType mealType = parseMealType(mealTypeStr != null ? mealTypeStr : "Перекус");
+
         Meal meal = Meal.builder()
                 .name(product.getName())
                 .weight(weight)
@@ -41,10 +45,28 @@ public class MealService {
                 .carbohydrates(carbohydrates)
                 .fats(fats)
                 .date(date != null ? date : LocalDate.now())
+                .mealType(mealType)
                 .build();
 
         Meal savedMeal = mealRepository.save(meal);
         return mealMapper.toDto(savedMeal);
+    }
+
+    private MealType parseMealType(String mealTypeStr) {
+        if (mealTypeStr == null) {
+            return MealType.SNACK;
+        }
+        for (MealType type : MealType.values()) {
+            if (type.getDisplayName().equals(mealTypeStr)) {
+                return type;
+            }
+        }
+        // Fallback: попытка парсинга по имени enum
+        try {
+            return MealType.valueOf(mealTypeStr.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            return MealType.SNACK;
+        }
     }
 
     @Transactional

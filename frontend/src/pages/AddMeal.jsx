@@ -9,6 +9,7 @@ function AddMeal() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [weight, setWeight] = useState('');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [mealType, setMealType] = useState('Перекус');
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState(null);
@@ -173,12 +174,13 @@ function AddMeal() {
         return;
       }
 
-      await mealsApi.addMealFromProductWithDate(selectedProduct.id, weightNum, date);
+      await mealsApi.addMealFromProductWithDate(selectedProduct.id, weightNum, date, mealType);
       setMessage('Продукт успешно добавлен в прием пищи!');
       setWeight('');
       setSearchQuery('');
       setSelectedProduct(null);
       setSearchResults([]);
+      setMealType('Перекус');
     } catch (err) {
       setError(err.response?.data?.message || 'Ошибка при добавлении продукта в прием пищи');
       console.error(err);
@@ -200,6 +202,21 @@ function AddMeal() {
             onChange={(e) => setDate(e.target.value)}
             required
           />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="meal-type">Тип приема пищи *</label>
+          <select
+            id="meal-type"
+            value={mealType}
+            onChange={(e) => setMealType(e.target.value)}
+            required
+          >
+            <option value="Завтрак">Завтрак</option>
+            <option value="Обед">Обед</option>
+            <option value="Ужин">Ужин</option>
+            <option value="Перекус">Перекус</option>
+          </select>
         </div>
 
         <div className="form-group">

@@ -6,8 +6,10 @@ export const mealsApi = {
     apiClient.post(`/meals/${productId}/${weight}`),
   
   // Добавить продукт в прием пищи с датой
-  addMealFromProductWithDate: (productId, weight, date) => 
-    apiClient.post(`/meals/${productId}/${weight}/${date}`),
+  addMealFromProductWithDate: (productId, weight, date, mealType) => 
+    apiClient.post(`/meals/${productId}/${weight}/${date}`, null, {
+      params: { mealType: mealType || 'Перекус' }
+    }),
   
   // Создать прием пищи (JSON, текущая дата)
   createMeal: (data) => apiClient.post('/meals', data),

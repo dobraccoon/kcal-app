@@ -38,5 +38,8 @@ public class MealDto {
 
     @Schema(description = "Дата", example = "2024-01-15")
     private LocalDate date;
+
+    @Schema(description = "Тип приема пищи", example = "Завтрак")
+    private String mealType;
 }
 

@@ -39,9 +39,11 @@ public class MealController {
             @Parameter(description = "ID продукта", example = "123e4567-e89b-12d3-a456-426614174000")
             @PathVariable UUID productId,
             @Parameter(description = "Вес продукта в граммах", example = "150")
-            @PathVariable Integer weight) {
+            @PathVariable Integer weight,
+            @Parameter(description = "Тип приема пищи", example = "Завтрак")
+            @RequestParam(required = false, defaultValue = "Перекус") String mealType) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(mealService.addMealFromProduct(productId, weight, null));
+                .body(mealService.addMealFromProduct(productId, weight, null, mealType));
     }
 
     @PostMapping("/{productId}/{weight}/{date}")
@@ -58,9 +60,11 @@ public class MealController {
             @Parameter(description = "Вес продукта в граммах", example = "150")
             @PathVariable Integer weight,
             @Parameter(description = "Дата в формате YYYY-MM-DD", example = "2024-01-15")
-            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @Parameter(description = "Тип приема пищи", example = "Завтрак")
+            @RequestParam(required = false, defaultValue = "Перекус") String mealType) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(mealService.addMealFromProduct(productId, weight, date));
+                .body(mealService.addMealFromProduct(productId, weight, date, mealType));
     }
 
     @PostMapping(consumes = "application/json")

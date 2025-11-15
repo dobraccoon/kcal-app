@@ -45,5 +45,9 @@ public class MealRequestDto {
 
     @Schema(description = "Дата", example = "2024-01-15")
     private LocalDate date;
+
+    @NotBlank(message = "Тип приема пищи не может быть пустым")
+    @Schema(description = "Тип приема пищи", example = "Завтрак", required = true, allowableValues = {"Завтрак", "Обед", "Ужин", "Перекус"})
+    private String mealType;
 }
 

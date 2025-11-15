@@ -69,6 +69,7 @@ function MealsList() {
                 <thead>
                   <tr>
                     <th>Название</th>
+                    <th>Тип</th>
                     <th>Вес (г)</th>
                     <th>Калории</th>
                     <th>Белки (г)</th>
@@ -81,6 +82,7 @@ function MealsList() {
                   {meals.map((meal) => (
                     <tr key={meal.id}>
                       <td>{meal.name}</td>
+                      <td>{meal.mealType || 'Перекус'}</td>
                       <td>{meal.weight}</td>
                       <td>{meal.calories?.toFixed(1)}</td>
                       <td>{meal.proteins?.toFixed(1)}</td>
