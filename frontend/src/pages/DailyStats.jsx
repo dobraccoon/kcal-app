@@ -58,16 +58,16 @@ function DailyStats() {
                 {stats.proteinsSum?.toFixed(1) || '0.0'} г
               </div>
             </div>
-            <div className="stat-card carbohydrates">
-              <div className="stat-label">Углеводы</div>
-              <div className="stat-value">
-                {stats.carbohydratesSum?.toFixed(1) || '0.0'} г
-              </div>
-            </div>
             <div className="stat-card fats">
               <div className="stat-label">Жиры</div>
               <div className="stat-value">
                 {stats.fatsSum?.toFixed(1) || '0.0'} г
+              </div>
+            </div>
+            <div className="stat-card carbohydrates">
+              <div className="stat-label">Углеводы</div>
+              <div className="stat-value">
+                {stats.carbohydratesSum?.toFixed(1) || '0.0'} г
               </div>
             </div>
           </div>

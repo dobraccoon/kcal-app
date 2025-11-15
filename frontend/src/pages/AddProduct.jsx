@@ -120,21 +120,6 @@ function AddProduct() {
         </div>
 
         <div className="form-group">
-          <label htmlFor="carbohydrates">Углеводы (г на 100г) *</label>
-          <input
-            type="number"
-            id="carbohydrates"
-            name="carbohydrates"
-            value={formData.carbohydrates}
-            onChange={handleChange}
-            required
-            min="0"
-            step="0.1"
-            placeholder="13.8"
-          />
-        </div>
-
-        <div className="form-group">
           <label htmlFor="fats">Жиры (г на 100г) *</label>
           <input
             type="number"
@@ -146,6 +131,21 @@ function AddProduct() {
             min="0"
             step="0.1"
             placeholder="0.2"
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="carbohydrates">Углеводы (г на 100г) *</label>
+          <input
+            type="number"
+            id="carbohydrates"
+            name="carbohydrates"
+            value={formData.carbohydrates}
+            onChange={handleChange}
+            required
+            min="0"
+            step="0.1"
+            placeholder="13.8"
           />
         </div>
 

@@ -161,7 +161,7 @@ function AddMeal() {
                     <div className="product-name">{product.name}</div>
                     <div className="product-info">
                       {product.calories} ккал/100г | Б: {product.proteins}г | 
-                      У: {product.carbohydrates}г | Ж: {product.fats}г
+                      Ж: {product.fats}г | У: {product.carbohydrates}г
                     </div>
                   </div>
                 ))}

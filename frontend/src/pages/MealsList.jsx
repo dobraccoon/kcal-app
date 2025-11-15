@@ -72,8 +72,8 @@ function MealsList() {
                     <th>Вес (г)</th>
                     <th>Калории</th>
                     <th>Белки (г)</th>
-                    <th>Углеводы (г)</th>
                     <th>Жиры (г)</th>
+                    <th>Углеводы (г)</th>
                     <th>Действия</th>
                   </tr>
                 </thead>
@@ -84,8 +84,8 @@ function MealsList() {
                       <td>{meal.weight}</td>
                       <td>{meal.calories?.toFixed(1)}</td>
                       <td>{meal.proteins?.toFixed(1)}</td>
-                      <td>{meal.carbohydrates?.toFixed(1)}</td>
                       <td>{meal.fats?.toFixed(1)}</td>
+                      <td>{meal.carbohydrates?.toFixed(1)}</td>
                       <td>
                         <button
                           className="delete-btn"
