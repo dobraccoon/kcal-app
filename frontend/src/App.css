@@ -71,6 +71,14 @@
   color: rgba(255, 255, 255, 0.9);
   font-size: var(--font-size-sm);
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.nav-user .user-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .nav-logout {
