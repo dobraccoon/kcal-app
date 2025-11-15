@@ -4,6 +4,7 @@ import AddProduct from './pages/AddProduct';
 import AddMeal from './pages/AddMeal';
 import MealsList from './pages/MealsList';
 import DailyStats from './pages/DailyStats';
+import Profile from './pages/Profile';
 import './App.css';
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
               <Link to="/add-meal" className="nav-link">Добавить прием пищи</Link>
               <Link to="/meals" className="nav-link">Приемы пищи</Link>
               <Link to="/stats" className="nav-link">Статистика</Link>
+              <Link to="/profile" className="nav-link">Профиль</Link>
             </div>
           </div>
         </nav>
@@ -31,6 +33,7 @@ function App() {
             <Route path="/add-meal" element={<AddMeal />} />
             <Route path="/meals" element={<MealsList />} />
             <Route path="/stats" element={<DailyStats />} />
+            <Route path="/profile" element={<Profile />} />
           </Routes>
         </main>
       </div>
