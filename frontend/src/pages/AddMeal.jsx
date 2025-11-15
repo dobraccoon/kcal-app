@@ -243,11 +243,12 @@ function AddMeal() {
 
       await mealsApi.addMealFromProductWithDate(selectedProduct.id, weightNum, date, mealType);
       setMessage('Продукт успешно добавлен в прием пищи!');
-      await loadMeals();
       
-      setTimeout(() => {
-        handleCancelAdd();
-      }, 1500);
+      // Сразу закрываем форму и очищаем данные
+      handleCancelAdd();
+      
+      // Загружаем обновленный список после закрытия формы
+      await loadMeals();
     } catch (err) {
       setError(err.response?.data?.message || 'Ошибка при добавлении продукта в прием пищи');
       console.error(err);
