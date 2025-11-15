@@ -34,6 +34,9 @@ function Login() {
       localStorage.setItem('userId', userId);
       localStorage.setItem('username', username);
 
+      // Отправляем событие для обновления состояния в App
+      window.dispatchEvent(new Event('authStateChanged'));
+
       // Перенаправляем на главную страницу
       navigate('/');
     } catch (err) {

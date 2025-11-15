@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import Dashboard from './pages/Dashboard';
 import AddProduct from './pages/AddProduct';
 import AddMeal from './pages/AddMeal';
@@ -11,13 +12,34 @@ import ProtectedRoute from './components/ProtectedRoute';
 import './App.css';
 
 function App() {
-  const token = localStorage.getItem('token');
-  const username = localStorage.getItem('username');
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const [username, setUsername] = useState(localStorage.getItem('username'));
+
+  // Слушаем изменения в localStorage (для обновления после логина/регистрации)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      setToken(localStorage.getItem('token'));
+      setUsername(localStorage.getItem('username'));
+    };
+
+    // Слушаем кастомное событие для обновления в той же вкладке
+    window.addEventListener('authStateChanged', handleStorageChange);
+    
+    // Слушаем изменения в localStorage (для обновления между вкладками)
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('authStateChanged', handleStorageChange);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('userId');
     localStorage.removeItem('username');
+    setToken(null);
+    setUsername(null);
     window.location.href = '/login';
   };
 
