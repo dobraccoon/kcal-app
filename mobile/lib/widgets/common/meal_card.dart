@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
+import '../../models/meal.dart';
+import '../../utils/constants.dart';
+
+class MealCard extends StatelessWidget {
+  final Meal meal;
+  final VoidCallback onDelete;
+
+  const MealCard({
+    super.key,
+    required this.meal,
+    required this.onDelete,
+  });
+
+  String _getMealTypeIcon(String mealType) {
+    switch (mealType) {
+      case 'Завтрак':
+        return '🌅';
+      case 'Обед':
+        return '🍽️';
+      case 'Ужин':
+        return '🌙';
+      case 'Перекус':
+        return '🍎';
+      default:
+        return '🍴';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Slidable(
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        children: [
+          SlidableAction(
+            onPressed: (_) => onDelete(),
+            backgroundColor: Color(AppConstants.errorColor),
+            foregroundColor: Colors.white,
+            icon: Icons.delete,
+            label: 'Удалить',
+          ),
+        ],
+      ),
+      child: Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: Color(AppConstants.primaryColor).withValues(alpha: 0.1),
+            child: Text(
+              _getMealTypeIcon(meal.mealType),
+              style: const TextStyle(fontSize: 20),
+            ),
+          ),
+          title: Text(
+            meal.name,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text('${meal.mealType} • ${meal.weight}г'),
+          trailing: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${meal.calories} ккал',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Color(AppConstants.primaryColor),
+                ),
+              ),
+              Text(
+                'Б:${meal.proteins} Ж:${meal.fats} У:${meal.carbohydrates}',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
