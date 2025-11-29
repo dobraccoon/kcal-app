@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_provider.dart';
 import '../../utils/constants.dart';
+import '../main_navigator.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -49,6 +50,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: Color(AppConstants.errorColor),
         ),
       );
+    } else {
+      debugPrint('✅ RegisterScreen: Registration successful');
+      // Проверяем, что пользователь действительно аутентифицирован
+      if (authProvider.isAuthenticated) {
+        debugPrint('✅ RegisterScreen: User is authenticated, navigating to main screen');
+        // Явная навигация на главный экран
+        if (mounted) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (context) => const MainNavigator()),
+          );
+        }
+      } else {
+        debugPrint('⚠️ RegisterScreen: User is NOT authenticated after registration!');
+        // Если по какой-то причине пользователь не аутентифицирован, показываем ошибку
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ошибка: не удалось войти после регистрации'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
     }
   }
 

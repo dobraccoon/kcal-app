@@ -58,22 +58,30 @@ class MealCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: Text('${meal.mealType} • ${meal.weight}г'),
-          trailing: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '${meal.calories} ккал',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Color(AppConstants.primaryColor),
+          trailing: SizedBox(
+            width: 90,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${meal.calories} ккал',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Color(AppConstants.primaryColor),
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
                 ),
-              ),
-              Text(
-                'Б:${meal.proteins} Ж:${meal.fats} У:${meal.carbohydrates}',
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
+                Text(
+                  'Б:${meal.proteins} Ж:${meal.fats} У:${meal.carbohydrates}',
+                  style: const TextStyle(fontSize: 11),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ],
+            ),
           ),
         ),
       ),

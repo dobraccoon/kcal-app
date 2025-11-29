@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../services/auth/auth_provider.dart';
 import 'register_screen.dart';
 import '../../utils/constants.dart';
+import '../main_navigator.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -58,6 +59,26 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       } else {
         debugPrint('✅ Login: Successfully logged in');
+        debugPrint('✅ Login: isAuthenticated = ${authProvider.isAuthenticated}');
+        // Проверяем, что пользователь действительно аутентифицирован
+        if (authProvider.isAuthenticated) {
+          debugPrint('✅ Login: User is authenticated, navigating to main screen');
+          // Явная навигация на главный экран
+          if (mounted) {
+            Navigator.of(context).pushReplacement(
+              MaterialPageRoute(builder: (context) => const MainNavigator()),
+            );
+          }
+        } else {
+          debugPrint('⚠️ Login: User is NOT authenticated after login!');
+          // Если по какой-то причине пользователь не аутентифицирован, показываем ошибку
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Ошибка: не удалось войти в систему'),
+              backgroundColor: Color(AppConstants.errorColor),
+            ),
+          );
+        }
       }
     } catch (e, stackTrace) {
       debugPrint('💥 Login: Exception occurred');

@@ -27,6 +27,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _isLoading = true;
   String? _error;
   int? _calorieLimit;
+  bool _statsLoadFailed = false;
 
   @override
   void initState() {
@@ -58,6 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       
       try {
         stats = await _mealService.getStatsByDate(today);
+        _statsLoadFailed = false;
       } catch (e) {
         // Если ошибка при загрузке статистики, показываем нули
         debugPrint('⚠️ Dashboard: Failed to load stats, using zeros');
@@ -73,6 +75,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           carbohydrates: 0,
           date: today,
         );
+        _statsLoadFailed = true;
       }
       
       try {
@@ -93,6 +96,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _meals = meals;
         _isLoading = false;
       });
+      
+      // Показываем уведомление, если статистика не загрузилась
+      if (_statsLoadFailed && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Не удалось загрузить статистику. Показаны нулевые значения.'),
+            duration: Duration(seconds: 3),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
     } catch (e) {
       // Критическая ошибка
       String errorMessage;
@@ -212,6 +226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
                                             const Row(
+                                              mainAxisSize: MainAxisSize.min,
                                               children: [
                                                 Icon(Icons.local_fire_department, color: Color(AppConstants.secondaryColor)),
                                                 SizedBox(width: 8),
@@ -221,12 +236,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                                 ),
                                               ],
                                             ),
-                                            Text(
-                                              '${_stats!.calories.toStringAsFixed(0)} / ${_calorieLimit ?? "—"} ккал',
-                                              style: const TextStyle(
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(AppConstants.secondaryColor),
+                                            Flexible(
+                                              child: Text(
+                                                '${_stats!.calories.toStringAsFixed(0)} / ${_calorieLimit ?? "—"} ккал',
+                                                style: const TextStyle(
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Color(AppConstants.secondaryColor),
+                                                ),
+                                                textAlign: TextAlign.end,
+                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
                                           ],

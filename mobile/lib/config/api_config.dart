@@ -15,7 +15,8 @@ class ApiConfig {
       // Если запущено на симуляторе, используем localhost
       // Если на физическом устройстве, используем IP Mac
       // Для физического устройства замените на ваш IP: http://192.168.31.45:8080/api
-      return 'http://176.123.168.157:8080/api';
+      // return 'http://176.123.168.157:8080/api';
+      return 'http://localhost:8080/api';
     }
     // Для других платформ (web, desktop)
     return 'http://localhost:8080/api';

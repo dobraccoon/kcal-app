@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
 import '../../config/api_config.dart';
 import '../../models/user.dart';
@@ -18,13 +19,18 @@ class AuthService {
       );
 
       final userData = response.data as Map<String, dynamic>;
+      debugPrint('✅ AuthService.register: Response data: $userData');
       final user = User.fromJson(userData);
+      debugPrint('✅ AuthService.register: Parsed user - id: ${user.id}, username: ${user.username}, token: ${user.token != null ? "present" : "null"}');
 
       // Сохраняем токен и данные пользователя
       if (user.token != null) {
         await SecureStorage.saveToken(user.token!);
         await SecureStorage.saveUserId(user.id);
         await SecureStorage.saveUsername(user.username);
+        debugPrint('✅ AuthService.register: User data saved to storage');
+      } else {
+        debugPrint('⚠️ AuthService.register: Token is null!');
       }
 
       return user;
@@ -44,13 +50,18 @@ class AuthService {
       );
 
       final userData = response.data as Map<String, dynamic>;
+      debugPrint('✅ AuthService.login: Response data: $userData');
       final user = User.fromJson(userData);
+      debugPrint('✅ AuthService.login: Parsed user - id: ${user.id}, username: ${user.username}, token: ${user.token != null ? "present" : "null"}');
 
       // Сохраняем токен и данные пользователя
       if (user.token != null) {
         await SecureStorage.saveToken(user.token!);
         await SecureStorage.saveUserId(user.id);
         await SecureStorage.saveUsername(user.username);
+        debugPrint('✅ AuthService.login: User data saved to storage');
+      } else {
+        debugPrint('⚠️ AuthService.login: Token is null!');
       }
 
       return user;
