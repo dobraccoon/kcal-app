@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import '../../models/product.dart';
 import '../../models/meal.dart';
 import '../../services/api/product_service.dart';
@@ -395,70 +394,50 @@ class _AddMealScreenState extends State<AddMealScreen> {
                   'Пищевая ценность',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _caloriesController,
-                        decoration: const InputDecoration(
-                          labelText: 'Калории',
-                          border: OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.grey,
-                        ),
-                        keyboardType: TextInputType.number,
-                        readOnly: true,
-                        style: const TextStyle(color: Colors.black87),
+                      child: _buildNutritionCard(
+                        label: 'Калории',
+                        value: _caloriesController.text.isEmpty ? '0' : _caloriesController.text,
+                        unit: 'ккал',
+                        color: const Color(0xFFFF6B6B), // Красный для калорий
+                        icon: Icons.local_fire_department,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: TextField(
-                        controller: _proteinsController,
-                        decoration: const InputDecoration(
-                          labelText: 'Белки (г)',
-                          border: OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.grey,
-                        ),
-                        keyboardType: TextInputType.number,
-                        readOnly: true,
-                        style: const TextStyle(color: Colors.black87),
+                      child: _buildNutritionCard(
+                        label: 'Белки',
+                        value: _proteinsController.text.isEmpty ? '0' : _proteinsController.text,
+                        unit: 'г',
+                        color: const Color(0xFF4ECDC4), // Голубой для белков
+                        icon: Icons.fitness_center,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _fatsController,
-                        decoration: const InputDecoration(
-                          labelText: 'Жиры (г)',
-                          border: OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.grey,
-                        ),
-                        keyboardType: TextInputType.number,
-                        readOnly: true,
-                        style: const TextStyle(color: Colors.black87),
+                      child: _buildNutritionCard(
+                        label: 'Жиры',
+                        value: _fatsController.text.isEmpty ? '0' : _fatsController.text,
+                        unit: 'г',
+                        color: const Color(0xFFFFD93D), // Желтый для жиров
+                        icon: Icons.water_drop,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: TextField(
-                        controller: _carbohydratesController,
-                        decoration: const InputDecoration(
-                          labelText: 'Углеводы (г)',
-                          border: OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Colors.grey,
-                        ),
-                        keyboardType: TextInputType.number,
-                        readOnly: true,
-                        style: const TextStyle(color: Colors.black87),
+                      child: _buildNutritionCard(
+                        label: 'Углеводы',
+                        value: _carbohydratesController.text.isEmpty ? '0' : _carbohydratesController.text,
+                        unit: 'г',
+                        color: const Color(0xFF95E1D3), // Зеленый для углеводов
+                        icon: Icons.eco,
                       ),
                     ),
                   ],
@@ -673,6 +652,64 @@ class _AddMealScreenState extends State<AddMealScreen> {
           style: const TextStyle(fontSize: 12, color: Colors.grey),
         ),
       ],
+    );
+  }
+
+  Widget _buildNutritionCard({
+    required String label,
+    required String value,
+    required String unit,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: 28,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            unit,
+            style: TextStyle(
+              fontSize: 12,
+              color: color.withValues(alpha: 0.7),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              color: color.withValues(alpha: 0.8),
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }
