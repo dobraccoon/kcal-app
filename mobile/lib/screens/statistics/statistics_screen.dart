@@ -319,28 +319,54 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 40,
-                      child: TextField(
-                        controller: TextEditingController(
-                          text: _formatDate(_selectedDate),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _selectedDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime.now(),
+                          locale: const Locale('ru', 'RU'),
+                        );
+                        await _handleDateChanged(picked);
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Color(AppConstants.primaryColor).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Color(AppConstants.primaryColor).withValues(alpha: 0.3),
+                            width: 1.5,
+                          ),
                         ),
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.calendar_today,
+                              color: Color(AppConstants.primaryColor),
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              _formatDate(_selectedDate),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Color(AppConstants.primaryColor),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              color: Color(AppConstants.primaryColor),
+                              size: 24,
+                            ),
+                          ],
                         ),
-                        readOnly: true,
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: _selectedDate,
-                            firstDate: DateTime(2020),
-                            lastDate: DateTime.now(),
-                            locale: const Locale('ru', 'RU'),
-                          );
-                          await _handleDateChanged(picked);
-                        },
                       ),
                     ),
                   ],
