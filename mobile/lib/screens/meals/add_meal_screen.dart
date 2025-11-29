@@ -398,9 +398,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildNutritionCard(
+                      child: _buildEditableNutritionCard(
                         label: 'Калории',
-                        value: _caloriesController.text.isEmpty ? '0' : _caloriesController.text,
+                        controller: _caloriesController,
                         unit: 'ккал',
                         color: const Color(0xFFFF6B6B), // Красный для калорий
                         icon: Icons.local_fire_department,
@@ -408,9 +408,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _buildNutritionCard(
+                      child: _buildEditableNutritionCard(
                         label: 'Белки',
-                        value: _proteinsController.text.isEmpty ? '0' : _proteinsController.text,
+                        controller: _proteinsController,
                         unit: 'г',
                         color: const Color(0xFF4ECDC4), // Голубой для белков
                         icon: Icons.fitness_center,
@@ -422,9 +422,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildNutritionCard(
+                      child: _buildEditableNutritionCard(
                         label: 'Жиры',
-                        value: _fatsController.text.isEmpty ? '0' : _fatsController.text,
+                        controller: _fatsController,
                         unit: 'г',
                         color: const Color(0xFFFFD93D), // Желтый для жиров
                         icon: Icons.water_drop,
@@ -432,9 +432,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _buildNutritionCard(
+                      child: _buildEditableNutritionCard(
                         label: 'Углеводы',
-                        value: _carbohydratesController.text.isEmpty ? '0' : _carbohydratesController.text,
+                        controller: _carbohydratesController,
                         unit: 'г',
                         color: const Color(0xFF95E1D3), // Зеленый для углеводов
                         icon: Icons.eco,
@@ -703,6 +703,76 @@ class _AddMealScreenState extends State<AddMealScreen> {
             label,
             style: TextStyle(
               fontSize: 12,
+              color: color.withValues(alpha: 0.8),
+              fontWeight: FontWeight.w500,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEditableNutritionCard({
+    required String label,
+    required TextEditingController controller,
+    required String unit,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color.withValues(alpha: 0.3),
+          width: 1.5,
+        ),
+      ),
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: color,
+            size: 24,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+              border: InputBorder.none,
+              hintText: '0',
+              hintStyle: TextStyle(
+                color: color.withValues(alpha: 0.5),
+                fontSize: 20,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            unit,
+            style: TextStyle(
+              fontSize: 11,
+              color: color.withValues(alpha: 0.7),
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
               color: color.withValues(alpha: 0.8),
               fontWeight: FontWeight.w500,
             ),
