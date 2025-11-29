@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'services/auth/auth_provider.dart';
 import 'screens/auth/login_screen.dart';
@@ -15,6 +16,16 @@ class KCalApp extends StatelessWidget {
       child: MaterialApp(
         title: 'KCal App',
         debugShowCheckedModeBanner: false,
+        locale: const Locale('ru', 'RU'),
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [
+          Locale('ru', 'RU'),
+          Locale('en', 'US'),
+        ],
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: Color(AppConstants.primaryColor),
