@@ -226,6 +226,18 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     }
   }
 
+  Future<void> _addMeal() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddMealScreen(date: _formatDate(_selectedDate)),
+      ),
+    );
+    if (result == true) {
+      await _loadData();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -270,6 +282,12 @@ class StatisticsScreenState extends State<StatisticsScreen> {
             _buildMealsSection(),
           ],
         ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addMeal,
+        icon: const Icon(Icons.add),
+        label: const Text('Добавить прием пищи'),
+        backgroundColor: Color(AppConstants.primaryColor),
       ),
     );
   }
@@ -595,6 +613,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                 onEdit: () => _editMeal(meal),
               ),
             ),
+          const SizedBox(height: 80), // Отступ для FAB
         ],
       ),
     );

@@ -9,8 +9,9 @@ import 'package:dio/dio.dart';
 
 class AddMealScreen extends StatefulWidget {
   final Meal? meal; // Если передан, то режим редактирования
+  final String? date; // Дата для создания приема пищи (формат: yyyy-MM-dd)
 
-  const AddMealScreen({super.key, this.meal});
+  const AddMealScreen({super.key, this.meal, this.date});
 
   @override
   State<AddMealScreen> createState() => _AddMealScreenState();
@@ -287,10 +288,11 @@ class _AddMealScreenState extends State<AddMealScreen> {
       try {
         // Backend ожидает Integer для всех полей
         final calculated = _selectedProduct!.calculateForWeight(weight);
-        final today = DateTime.now().toIso8601String().split('T')[0];
+        // Используем переданную дату или текущую дату
+        final dateToUse = widget.date ?? DateTime.now().toIso8601String().split('T')[0];
 
         await _mealService.createWithDate(
-          today,
+          dateToUse,
           {
             'name': _selectedProduct!.name,
             'mealType': _selectedMealType,
@@ -303,6 +305,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
         );
 
         if (mounted) {
+          setState(() {
+            _isSaving = false;
+          });
           // Показываем сообщение об успехе
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -310,13 +315,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
               backgroundColor: Color(AppConstants.primaryColor),
             ),
           );
-          // Очищаем форму
-          setState(() {
-            _selectedProduct = null;
-            _searchController.clear();
-            _weightController.text = '100';
-            _selectedMealType = AppConstants.mealTypes[3];
-          });
+          // Возвращаем true, чтобы вызывающий экран обновил данные
+          Navigator.pop(context, true);
         }
       } catch (e) {
         setState(() {
