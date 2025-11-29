@@ -183,6 +183,18 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
     _refreshController.refreshCompleted();
   }
 
+  Future<void> _editMeal(Meal meal) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddMealScreen(meal: meal),
+      ),
+    );
+    if (result == true) {
+      await _loadData();
+    }
+  }
+
   Future<void> _deleteMeal(String mealId) async {
     try {
       await _mealService.delete(mealId);
@@ -409,6 +421,7 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                             (meal) => MealCard(
                               meal: meal,
                               onDelete: () => _deleteMeal(meal.id),
+                              onEdit: () => _editMeal(meal),
                             ),
                           ),
                         const SizedBox(height: 80), // Отступ для FAB

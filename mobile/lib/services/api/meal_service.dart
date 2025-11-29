@@ -44,6 +44,19 @@ class MealService {
     }
   }
 
+  Future<Meal> update(String id, Meal meal) async {
+    try {
+      final requestData = meal.toJson();
+      final response = await _apiClient.put(
+        '${ApiConfig.meals}/$id',
+        data: requestData,
+      );
+      return Meal.fromJson(response.data as Map<String, dynamic>);
+    } catch (e) {
+      rethrow;
+    }
+  }
+
   Future<void> delete(String id) async {
     try {
       await _apiClient.delete('${ApiConfig.meals}/$id');

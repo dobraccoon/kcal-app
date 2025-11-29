@@ -6,11 +6,13 @@ import '../../utils/constants.dart';
 class MealCard extends StatelessWidget {
   final Meal meal;
   final VoidCallback onDelete;
+  final VoidCallback onEdit;
 
   const MealCard({
     super.key,
     required this.meal,
     required this.onDelete,
+    required this.onEdit,
   });
 
   String _getMealTypeIcon(String mealType) {
@@ -34,6 +36,13 @@ class MealCard extends StatelessWidget {
       endActionPane: ActionPane(
         motion: const DrawerMotion(),
         children: [
+          SlidableAction(
+            onPressed: (_) => onEdit(),
+            backgroundColor: Color(AppConstants.primaryColor),
+            foregroundColor: Colors.white,
+            icon: Icons.edit,
+            label: 'Редактировать',
+          ),
           SlidableAction(
             onPressed: (_) => onDelete(),
             backgroundColor: Color(AppConstants.errorColor),
