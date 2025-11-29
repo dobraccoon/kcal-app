@@ -3,8 +3,8 @@ spring:
     name: kcal-back
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:kcal_db}?stringtype=unspecified
-    username: ${DB_USER:postgres}
-    password: ${DB_PASSWORD:postgres}
+    username: ${DB_USER:kcal_user}
+    password: ${DB_PASSWORD:kcal_password}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
