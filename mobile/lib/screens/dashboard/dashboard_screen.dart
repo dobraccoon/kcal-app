@@ -60,6 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       try {
         stats = await _mealService.getStatsByDate(today);
         _statsLoadFailed = false;
+        debugPrint('✅ Dashboard: Stats loaded successfully - calories: ${stats.calories}, proteins: ${stats.proteins}, fats: ${stats.fats}, carbs: ${stats.carbohydrates}');
       } catch (e) {
         // Если ошибка при загрузке статистики, показываем нули
         debugPrint('⚠️ Dashboard: Failed to load stats, using zeros');
@@ -76,10 +77,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           date: today,
         );
         _statsLoadFailed = true;
+        debugPrint('✅ Dashboard: Created zero stats - calories: ${stats.calories}, proteins: ${stats.proteins}, fats: ${stats.fats}, carbs: ${stats.carbohydrates}');
       }
       
       try {
         meals = await _mealService.getByDate(today);
+        debugPrint('✅ Dashboard: Meals loaded successfully - count: ${meals.length}');
       } catch (e) {
         // Если ошибка при загрузке приемов пищи, показываем пустой список
         debugPrint('⚠️ Dashboard: Failed to load meals, using empty list');
@@ -91,11 +94,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
         meals = [];
       }
 
+      // Если статистика не загрузилась (ошибка API), но есть приемы пищи, вычисляем статистику из них
+      if (_statsLoadFailed && meals.isNotEmpty) {
+        debugPrint('⚠️ Dashboard: Stats failed to load but meals exist, calculating stats from meals');
+        int totalCalories = 0;
+        int totalProteins = 0;
+        int totalFats = 0;
+        int totalCarbs = 0;
+        
+        for (var meal in meals) {
+          totalCalories += meal.calories;
+          totalProteins += meal.proteins;
+          totalFats += meal.fats;
+          totalCarbs += meal.carbohydrates;
+        }
+        
+        stats = NutritionStats(
+          calories: totalCalories,
+          proteins: totalProteins,
+          fats: totalFats,
+          carbohydrates: totalCarbs,
+          date: today,
+        );
+        _statsLoadFailed = false; // Сбрасываем флаг, так как статистика теперь вычислена
+        debugPrint('✅ Dashboard: Calculated stats from meals - calories: $totalCalories, proteins: $totalProteins, fats: $totalFats, carbs: $totalCarbs');
+      }
+
+      debugPrint('✅ Dashboard: Setting state - stats: ${stats != null ? "present" : "null"}, meals count: ${meals.length}');
       setState(() {
         _stats = stats;
         _meals = meals;
         _isLoading = false;
       });
+      debugPrint('✅ Dashboard: State set - _stats: ${_stats != null ? "present (calories: ${_stats!.calories})" : "null"}');
       
       // Показываем уведомление, если статистика не загрузилась
       if (_statsLoadFailed && mounted) {
@@ -225,16 +256,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         Row(
                                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                           children: [
-                                            const Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Icon(Icons.local_fire_department, color: Color(AppConstants.secondaryColor)),
-                                                SizedBox(width: 8),
-                                                Text(
-                                                  'Калории',
-                                                  style: TextStyle(fontSize: 14),
-                                                ),
-                                              ],
+                                            Flexible(
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: const [
+                                                  Icon(Icons.local_fire_department, color: Color(AppConstants.secondaryColor)),
+                                                  SizedBox(width: 8),
+                                                  Text(
+                                                    'Калории',
+                                                    style: TextStyle(fontSize: 14),
+                                                    overflow: TextOverflow.ellipsis,
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                             Flexible(
                                               child: Text(
@@ -311,11 +345,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
-                                'Приемы пищи',
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
+                              const Flexible(
+                                child: Text(
+                                  'Приемы пищи',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               Text(

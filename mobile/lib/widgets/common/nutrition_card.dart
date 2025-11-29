@@ -30,11 +30,14 @@ class NutritionCard extends StatelessWidget {
               children: [
                 Icon(icon, color: color, size: 24),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(AppConstants.textColor),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(AppConstants.textColor),
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],

@@ -60,24 +60,26 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         debugPrint('✅ Login: Successfully logged in');
         debugPrint('✅ Login: isAuthenticated = ${authProvider.isAuthenticated}');
-        // Проверяем, что пользователь действительно аутентифицирован
+        // Явная навигация на главный экран с очисткой стека
         if (authProvider.isAuthenticated) {
           debugPrint('✅ Login: User is authenticated, navigating to main screen');
-          // Явная навигация на главный экран
           if (mounted) {
-            Navigator.of(context).pushReplacement(
+            Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(builder: (context) => const MainNavigator()),
+              (route) => false, // Удаляем все предыдущие маршруты
             );
           }
         } else {
           debugPrint('⚠️ Login: User is NOT authenticated after login!');
           // Если по какой-то причине пользователь не аутентифицирован, показываем ошибку
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ошибка: не удалось войти в систему'),
-              backgroundColor: Color(AppConstants.errorColor),
-            ),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Ошибка: не удалось войти в систему'),
+                backgroundColor: Color(AppConstants.errorColor),
+              ),
+            );
+          }
         }
       }
     } catch (e, stackTrace) {
