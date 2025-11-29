@@ -40,6 +40,42 @@ class _DashboardWrapperState extends State<_DashboardWrapper> {
   }
 }
 
+// Обертка для Statistics, которая обновляет данные при показе
+class _StatisticsWrapper extends StatefulWidget {
+  final bool isVisible;
+  final bool wasVisible;
+
+  const _StatisticsWrapper({
+    super.key,
+    required this.isVisible,
+    required this.wasVisible,
+  });
+
+  @override
+  State<_StatisticsWrapper> createState() => _StatisticsWrapperState();
+}
+
+class _StatisticsWrapperState extends State<_StatisticsWrapper> {
+  final GlobalKey<StatisticsScreenState> _statisticsKey = GlobalKey<StatisticsScreenState>();
+
+  @override
+  void didUpdateWidget(_StatisticsWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Если Statistics стал видимым после того, как был невидим, обновляем данные
+    if (widget.isVisible && !oldWidget.isVisible) {
+      debugPrint('🔄 StatisticsWrapper: Statistics became visible, refreshing data');
+      Future.delayed(const Duration(milliseconds: 100), () {
+        _statisticsKey.currentState?.refreshData();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StatisticsScreen(key: _statisticsKey);
+  }
+}
+
 class MainNavigator extends StatefulWidget {
   const MainNavigator({super.key});
 
@@ -81,7 +117,11 @@ class _MainNavigatorState extends State<MainNavigator> {
             wasVisible: _previousIndex == 0,
           ),
           const ProductsListScreen(),
-          const StatisticsScreen(),
+          _StatisticsWrapper(
+            key: ValueKey('statistics_$_currentIndex'),
+            isVisible: _currentIndex == 2,
+            wasVisible: _previousIndex == 2,
+          ),
           const ProfileScreen(),
         ],
       ),

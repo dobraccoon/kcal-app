@@ -15,10 +15,10 @@ class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
 
   @override
-  State<StatisticsScreen> createState() => _StatisticsScreenState();
+  StatisticsScreenState createState() => StatisticsScreenState();
 }
 
-class _StatisticsScreenState extends State<StatisticsScreen> {
+class StatisticsScreenState extends State<StatisticsScreen> {
   final MealService _mealService = MealService();
   
   DateTime _selectedDate = DateTime.now();
@@ -33,6 +33,13 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   void initState() {
     super.initState();
     _loadCalorieLimit();
+    _loadData();
+  }
+
+  // Публичный метод для обновления данных извне
+  void refreshData() {
+    debugPrint('🔄 Statistics: Refreshing data from external call');
+    debugPrint('   Current date: ${_formatDate(_selectedDate)}');
     _loadData();
   }
 
@@ -59,7 +66,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
     try {
       final dateStr = _formatDate(_selectedDate);
+      debugPrint('📊 Statistics: Loading stats for date $dateStr');
       final stats = await _mealService.getStatsByDate(dateStr);
+      debugPrint('✅ Statistics: Stats loaded - calories: ${stats.calories}, proteins: ${stats.proteins}, fats: ${stats.fats}, carbs: ${stats.carbohydrates}');
       setState(() {
         _stats = stats;
         _isLoading = false;
@@ -90,7 +99,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
     try {
       final dateStr = _formatDate(_selectedDate);
+      debugPrint('🍽️ Statistics: Loading meals for date $dateStr');
       final meals = await _mealService.getByDate(dateStr);
+      debugPrint('✅ Statistics: Meals loaded - count: ${meals.length}');
       setState(() {
         _meals = meals;
         _isMealsLoading = false;
