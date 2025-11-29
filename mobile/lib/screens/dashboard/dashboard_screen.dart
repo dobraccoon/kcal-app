@@ -15,10 +15,10 @@ class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<DashboardScreen> createState() => DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
   final MealService _mealService = MealService();
   final RefreshController _refreshController = RefreshController(initialRefresh: false);
 
@@ -32,15 +32,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadData();
     _loadCalorieLimit();
   }
 
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Обновляем лимит при возврате в приложение
+      _loadCalorieLimit();
+    }
+  }
+
   Future<void> _loadCalorieLimit() async {
-    final limit = await PreferencesStorage.getCalorieLimit();
-    setState(() {
-      _calorieLimit = limit;
-    });
+    try {
+      final limit = await PreferencesStorage.getCalorieLimit();
+      debugPrint('✅ Dashboard: Loaded calorie limit: $limit');
+      setState(() {
+        _calorieLimit = limit;
+      });
+    } catch (e) {
+      debugPrint('❌ Dashboard: Error loading calorie limit: $e');
+    }
+  }
+
+  // Публичный метод для обновления лимита извне
+  void refreshCalorieLimit() {
+    debugPrint('🔄 Dashboard: Refreshing calorie limit from external call');
+    _loadCalorieLimit();
   }
 
   Future<void> _loadData() async {
@@ -195,6 +216,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _refreshController.dispose();
     super.dispose();
   }

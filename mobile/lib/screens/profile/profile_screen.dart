@@ -29,32 +29,84 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadCalorieLimit() async {
-    final limit = await PreferencesStorage.getCalorieLimit();
-    setState(() {
-      _calorieLimit = limit;
-      _calorieLimitController.text = limit?.toString() ?? '';
-    });
+    try {
+      final limit = await PreferencesStorage.getCalorieLimit();
+      debugPrint('✅ Profile: Loaded calorie limit from storage: $limit');
+      setState(() {
+        _calorieLimit = limit;
+        _calorieLimitController.text = limit?.toString() ?? '';
+      });
+    } catch (e) {
+      debugPrint('❌ Profile: Error loading limit: $e');
+    }
   }
 
   Future<void> _saveCalorieLimit() async {
-    final limit = int.tryParse(_calorieLimitController.text);
+    final text = _calorieLimitController.text.trim();
+    debugPrint('🔵 Profile: Saving calorie limit, input text: "$text"');
+    
+    if (text.isEmpty) {
+      debugPrint('⚠️ Profile: Empty text, clearing limit');
+      await _clearCalorieLimit();
+      return;
+    }
+    
+    final limit = int.tryParse(text);
+    debugPrint('🔵 Profile: Parsed limit: $limit');
+    
+    if (limit == null || limit <= 0) {
+      debugPrint('❌ Profile: Invalid limit value');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Введите корректное число больше 0'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
+      return;
+    }
+    
     setState(() {
       _isLoading = true;
     });
 
-    await PreferencesStorage.setCalorieLimit(limit);
-    await _loadCalorieLimit();
+    try {
+      debugPrint('🔵 Profile: Saving limit to storage: $limit');
+      await PreferencesStorage.setCalorieLimit(limit);
+      
+      // Проверяем, что значение сохранилось
+      final savedLimit = await PreferencesStorage.getCalorieLimit();
+      debugPrint('✅ Profile: Limit saved, verification: $savedLimit');
+      
+      await _loadCalorieLimit();
+      
+      setState(() {
+        _isLoading = false;
+      });
 
-    setState(() {
-      _isLoading = false;
-    });
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(limit != null ? 'Лимит установлен: $limit ккал' : 'Лимит удален'),
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Лимит установлен: $limit ккал'),
+            backgroundColor: Color(AppConstants.primaryColor),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('❌ Profile: Error saving limit: $e');
+      setState(() {
+        _isLoading = false;
+      });
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка при сохранении: ${e.toString()}'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
     }
   }
 

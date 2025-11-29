@@ -4,6 +4,42 @@ import 'products/products_list_screen.dart';
 import 'meals/add_meal_screen.dart';
 import 'profile/profile_screen.dart';
 
+// Обертка для Dashboard, которая обновляет лимит при показе
+class _DashboardWrapper extends StatefulWidget {
+  final bool isVisible;
+  final bool wasVisible;
+
+  const _DashboardWrapper({
+    super.key,
+    required this.isVisible,
+    required this.wasVisible,
+  });
+
+  @override
+  State<_DashboardWrapper> createState() => _DashboardWrapperState();
+}
+
+class _DashboardWrapperState extends State<_DashboardWrapper> {
+  final GlobalKey<DashboardScreenState> _dashboardKey = GlobalKey<DashboardScreenState>();
+
+  @override
+  void didUpdateWidget(_DashboardWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Если Dashboard стал видимым после того, как был невидим, обновляем лимит
+    if (widget.isVisible && !oldWidget.isVisible) {
+      debugPrint('🔄 DashboardWrapper: Dashboard became visible, refreshing calorie limit');
+      Future.delayed(const Duration(milliseconds: 100), () {
+        _dashboardKey.currentState?.refreshCalorieLimit();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DashboardScreen(key: _dashboardKey);
+  }
+}
+
 class MainNavigator extends StatefulWidget {
   const MainNavigator({super.key});
 
@@ -13,6 +49,7 @@ class MainNavigator extends StatefulWidget {
 
 class _MainNavigatorState extends State<MainNavigator> {
   int _currentIndex = 0;
+  int _previousIndex = 0;
 
   void _onItemTapped(int index) {
     try {
@@ -32,6 +69,7 @@ class _MainNavigatorState extends State<MainNavigator> {
         });
       }
       
+      _previousIndex = _currentIndex;
       setState(() {
         _currentIndex = index;
       });
@@ -48,11 +86,15 @@ class _MainNavigatorState extends State<MainNavigator> {
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: const [
-          DashboardScreen(),
-          ProductsListScreen(),
-          AddMealScreen(),
-          ProfileScreen(),
+        children: [
+          _DashboardWrapper(
+            key: ValueKey('dashboard_$_currentIndex'),
+            isVisible: _currentIndex == 0,
+            wasVisible: _previousIndex == 0,
+          ),
+          const ProductsListScreen(),
+          const AddMealScreen(),
+          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
