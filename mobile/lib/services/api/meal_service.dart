@@ -72,7 +72,8 @@ class MealService {
 
   Future<NutritionStats> getStatsByDate(String date) async {
     try {
-      final response = await _apiClient.get('${ApiConfig.mealsStatsPfc}/$date');
+      // Backend endpoint: GET /api/meals/calories/{date}/pfc
+      final response = await _apiClient.get('${ApiConfig.mealsStatsPfc}/$date/pfc');
       return NutritionStats.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
       rethrow;

@@ -1,0 +1,560 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import '../../models/meal.dart';
+import '../../models/stats.dart';
+import '../../services/api/meal_service.dart';
+import '../../services/storage/preferences_storage.dart';
+import '../../utils/constants.dart';
+import '../../utils/dio_error_handler.dart';
+import '../../widgets/common/meal_card.dart';
+import '../../widgets/common/nutrition_card.dart';
+import '../meals/add_meal_screen.dart';
+import 'package:dio/dio.dart';
+
+class StatisticsScreen extends StatefulWidget {
+  const StatisticsScreen({super.key});
+
+  @override
+  State<StatisticsScreen> createState() => _StatisticsScreenState();
+}
+
+class _StatisticsScreenState extends State<StatisticsScreen> {
+  final MealService _mealService = MealService();
+  
+  DateTime _selectedDate = DateTime.now();
+  NutritionStats? _stats;
+  List<Meal> _meals = [];
+  bool _isLoading = false;
+  bool _isMealsLoading = false;
+  String? _error;
+  int? _calorieLimit;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCalorieLimit();
+    _loadData();
+  }
+
+  Future<void> _loadCalorieLimit() async {
+    try {
+      final limit = await PreferencesStorage.getCalorieLimit();
+      setState(() {
+        _calorieLimit = limit;
+      });
+    } catch (e) {
+      debugPrint('❌ Statistics: Error loading calorie limit: $e');
+    }
+  }
+
+  Future<void> _loadData() async {
+    await Future.wait([_loadStats(), _loadMeals()]);
+  }
+
+  Future<void> _loadStats() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final dateStr = _formatDate(_selectedDate);
+      final stats = await _mealService.getStatsByDate(dateStr);
+      setState(() {
+        _stats = stats;
+        _isLoading = false;
+      });
+    } catch (e) {
+      debugPrint('❌ Statistics: Error loading stats: $e');
+      if (e is DioException) {
+        debugPrint('   Error: ${DioErrorHandler.getDetailedError(e)}');
+      }
+      setState(() {
+        _stats = NutritionStats(
+          calories: 0,
+          proteins: 0,
+          fats: 0,
+          carbohydrates: 0,
+          date: _formatDate(_selectedDate),
+        );
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMeals() async {
+    setState(() {
+      _isMealsLoading = true;
+      _error = null;
+    });
+
+    try {
+      final dateStr = _formatDate(_selectedDate);
+      final meals = await _mealService.getByDate(dateStr);
+      setState(() {
+        _meals = meals;
+        _isMealsLoading = false;
+      });
+    } catch (e) {
+      debugPrint('❌ Statistics: Error loading meals: $e');
+      if (e is DioException) {
+        debugPrint('   Error: ${DioErrorHandler.getDetailedError(e)}');
+      }
+      setState(() {
+        _meals = [];
+        _isMealsLoading = false;
+        _error = 'Ошибка при загрузке приемов пищи';
+      });
+    }
+  }
+
+  String _formatDate(DateTime date) {
+    return DateFormat('yyyy-MM-dd').format(date);
+  }
+
+  String _getWeekdayName(int weekday) {
+    const weekdays = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    return weekdays[weekday - 1];
+  }
+
+  bool _isToday() {
+    final today = DateTime.now();
+    return _selectedDate.year == today.year &&
+        _selectedDate.month == today.month &&
+        _selectedDate.day == today.day;
+  }
+
+  bool _canGoNext() {
+    final nextDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + 1);
+    final today = DateTime.now();
+    return nextDate.isBefore(today) || nextDate.isAtSameMomentAs(DateTime(today.year, today.month, today.day));
+  }
+
+  void _handlePreviousDay() {
+    setState(() {
+      _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day - 1);
+    });
+    _loadData();
+  }
+
+  void _handleNextDay() {
+    if (_canGoNext()) {
+      setState(() {
+        _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + 1);
+      });
+      _loadData();
+    }
+  }
+
+  void _handleToday() {
+    setState(() {
+      _selectedDate = DateTime.now();
+    });
+    _loadData();
+  }
+
+  Future<void> _handleDateChanged(DateTime? date) async {
+    if (date != null) {
+      final today = DateTime.now();
+      // Не позволяем выбирать будущие даты
+      if (date.isAfter(today)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Нельзя выбрать будущую дату'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+        return;
+      }
+      setState(() {
+        _selectedDate = date;
+      });
+      await _loadData();
+    }
+  }
+
+  Future<void> _deleteMeal(String mealId) async {
+    try {
+      await _mealService.delete(mealId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Прием пищи удален')),
+        );
+        await _loadData();
+      }
+    } catch (e) {
+      String errorMessage;
+      if (e is DioException) {
+        errorMessage = DioErrorHandler.getErrorMessage(e);
+      } else {
+        errorMessage = 'Ошибка: ${e.toString()}';
+      }
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _editMeal(Meal meal) async {
+    // TODO: Открыть экран редактирования
+    // Пока используем существующий AddMealScreen
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddMealScreen(meal: meal),
+      ),
+    );
+    if (result == true) {
+      await _loadData();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Статистика'),
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Селектор даты
+            _buildDateSelector(),
+            
+            // Сообщения об ошибках
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Container(
+                  padding: const EdgeInsets.all(12.0),
+                  decoration: BoxDecoration(
+                    color: Color(AppConstants.errorColor).withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Color(AppConstants.errorColor)),
+                  ),
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(color: Color(AppConstants.errorColor)),
+                  ),
+                ),
+              ),
+
+            // Статистика
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.all(32.0),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_stats != null)
+              _buildStatsSection(),
+
+            // Список приемов пищи
+            _buildMealsSection(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDateSelector() {
+    // Используем простой формат без локализации, чтобы избежать ошибок
+    final dateText = DateFormat('d MMMM yyyy', 'ru_RU').format(_selectedDate);
+    // Получаем день недели отдельно
+    final weekday = _getWeekdayName(_selectedDate.weekday);
+
+    return Container(
+      margin: const EdgeInsets.all(16.0),
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.1),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: _handlePreviousDay,
+                icon: const Icon(Icons.chevron_left),
+                style: IconButton.styleFrom(
+                  backgroundColor: Color(AppConstants.primaryColor),
+                  foregroundColor: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '$weekday, $dateText',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 40,
+                      child: TextField(
+                        controller: TextEditingController(
+                          text: _formatDate(_selectedDate),
+                        ),
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        readOnly: true,
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _selectedDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now(),
+                            locale: const Locale('ru', 'RU'),
+                          );
+                          await _handleDateChanged(picked);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              IconButton(
+                onPressed: _canGoNext() ? _handleNextDay : null,
+                icon: const Icon(Icons.chevron_right),
+                style: IconButton.styleFrom(
+                  backgroundColor: _canGoNext() 
+                      ? Color(AppConstants.primaryColor)
+                      : Colors.grey,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
+          ),
+          if (!_isToday())
+            Padding(
+              padding: const EdgeInsets.only(top: 12.0),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _handleToday,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Сегодня'),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsSection() {
+    if (_stats == null) {
+      return const SizedBox.shrink();
+    }
+    
+    final stats = _stats!;
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Лимит калорий с прогресс-баром
+          if (_calorieLimit != null) ...[
+            Container(
+              padding: const EdgeInsets.all(16.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withValues(alpha: 0.1),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Дневной лимит: $_calorieLimit ккал',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      Text(
+                        '${stats.calories} / $_calorieLimit ккал',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: LinearProgressIndicator(
+                      value: (stats.calories / _calorieLimit!).clamp(0.0, 1.0),
+                      minHeight: 24,
+                      backgroundColor: Colors.grey[300],
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        stats.calories > _calorieLimit!
+                            ? Color(AppConstants.errorColor)
+                            : Color(AppConstants.primaryColor),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Center(
+                    child: Text(
+                      '${((stats.calories / _calorieLimit!) * 100).round()}% от лимита',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Карточки статистики
+          Row(
+            children: [
+              Expanded(
+                child: NutritionCard(
+                  label: 'Калории',
+                  value: stats.calories,
+                  unit: 'ккал',
+                  icon: Icons.local_fire_department,
+                  color: Color(AppConstants.secondaryColor),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: NutritionCard(
+                  label: 'Белки',
+                  value: stats.proteins,
+                  unit: 'г',
+                  icon: Icons.fitness_center,
+                  color: Colors.blue,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: NutritionCard(
+                  label: 'Жиры',
+                  value: stats.fats,
+                  unit: 'г',
+                  icon: Icons.water_drop,
+                  color: Colors.orange,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: NutritionCard(
+                  label: 'Углеводы',
+                  value: stats.carbohydrates,
+                  unit: 'г',
+                  icon: Icons.grain,
+                  color: Colors.purple,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMealsSection() {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Приемы пищи',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_isMealsLoading)
+            const Center(child: CircularProgressIndicator())
+          else if (_meals.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(32.0),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.grey.withValues(alpha: 0.1),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Column(
+                  children: [
+                    Icon(Icons.restaurant_menu, size: 64, color: Colors.grey),
+                    SizedBox(height: 16),
+                    Text(
+                      'Нет приемов пищи за выбранную дату',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ..._meals.map(
+              (meal) => MealCard(
+                meal: meal,
+                onDelete: () => _deleteMeal(meal.id),
+                onEdit: () => _editMeal(meal),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+

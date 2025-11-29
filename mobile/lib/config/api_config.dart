@@ -32,6 +32,6 @@ class ApiConfig {
   static const String productsSearch = '/products/search';
   static const String meals = '/meals';
   static const String mealsStats = '/meals/calories';
-  static const String mealsStatsPfc = '/meals/calories/pfc';
+  static const String mealsStatsPfc = '/meals/calories';
 }
 

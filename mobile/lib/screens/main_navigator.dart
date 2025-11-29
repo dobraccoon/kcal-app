@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'products/products_list_screen.dart';
-import 'meals/add_meal_screen.dart';
+import 'statistics/statistics_screen.dart';
 import 'profile/profile_screen.dart';
 
 // Обертка для Dashboard, которая обновляет лимит при показе
@@ -55,19 +55,7 @@ class _MainNavigatorState extends State<MainNavigator> {
     try {
       debugPrint('🔵 Navigation: tapped index $index (current: $_currentIndex)');
       
-      // Если переходим на экран добавления приема пищи, обновляем Dashboard после возврата
-      if (index == 2 && _currentIndex == 0) {
-        debugPrint('🔵 Navigation: switching to AddMeal screen');
-        // Сохраняем текущий индекс, чтобы вернуться на Dashboard
-        Future.delayed(const Duration(milliseconds: 100), () {
-          if (mounted) {
-            setState(() {
-              _currentIndex = 0; // Возвращаемся на Dashboard
-            });
-            debugPrint('✅ Navigation: returned to Dashboard');
-          }
-        });
-      }
+      // Логика навигации обновлена - больше нет специальной обработки для AddMeal
       
       _previousIndex = _currentIndex;
       setState(() {
@@ -93,7 +81,7 @@ class _MainNavigatorState extends State<MainNavigator> {
             wasVisible: _previousIndex == 0,
           ),
           const ProductsListScreen(),
-          const AddMealScreen(),
+          const StatisticsScreen(),
           const ProfileScreen(),
         ],
       ),
@@ -112,9 +100,9 @@ class _MainNavigatorState extends State<MainNavigator> {
             label: 'Продукты',
           ),
           NavigationDestination(
-            icon: Icon(Icons.add_circle_outline),
-            selectedIcon: Icon(Icons.add_circle),
-            label: 'Добавить',
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Статистика',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
