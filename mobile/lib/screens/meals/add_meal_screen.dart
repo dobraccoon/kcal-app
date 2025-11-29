@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../../models/product.dart';
 import '../../models/meal.dart';
 import '../../services/api/product_service.dart';
 import '../../services/api/meal_service.dart';
 import '../../utils/constants.dart';
+import '../../utils/dio_error_handler.dart';
+import 'package:dio/dio.dart';
 
 class AddMealScreen extends StatefulWidget {
   final Meal? meal; // Если передан, то режим редактирования
@@ -31,6 +34,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
   bool _isSearching = false;
   bool _isSaving = false;
   bool _isEditMode = false;
+  
+  // Для автоматического пересчета в режиме редактирования
+  int? _originalWeight;
+  int? _originalCalories;
+  int? _originalProteins;
+  int? _originalFats;
+  int? _originalCarbohydrates;
 
   @override
   void initState() {
@@ -45,6 +55,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
       _fatsController.text = meal.fats.toString();
       _carbohydratesController.text = meal.carbohydrates.toString();
       _selectedMealType = meal.mealType;
+      
+      // Сохраняем исходные данные для пересчета
+      _originalWeight = meal.weight;
+      _originalCalories = meal.calories;
+      _originalProteins = meal.proteins;
+      _originalFats = meal.fats;
+      _originalCarbohydrates = meal.carbohydrates;
     }
   }
 
@@ -108,6 +125,38 @@ class _AddMealScreenState extends State<AddMealScreen> {
     return _selectedProduct!.calculateForWeight(weight);
   }
 
+  // Пересчет калорий и БЖУ при изменении веса в режиме редактирования
+  void _recalculateNutritionForEdit() {
+    if (!_isEditMode || _originalWeight == null || _originalWeight == 0) return;
+    
+    final newWeight = int.tryParse(_weightController.text);
+    if (newWeight == null || newWeight <= 0) {
+      // Если вес некорректный, очищаем поля
+      _caloriesController.clear();
+      _proteinsController.clear();
+      _fatsController.clear();
+      _carbohydratesController.clear();
+      return;
+    }
+    
+    // Вычисляем коэффициент пропорциональности
+    final ratio = newWeight / _originalWeight!;
+    
+    // Пересчитываем все значения пропорционально новому весу
+    final newCalories = (_originalCalories! * ratio).round();
+    final newProteins = (_originalProteins! * ratio).round();
+    final newFats = (_originalFats! * ratio).round();
+    final newCarbohydrates = (_originalCarbohydrates! * ratio).round();
+    
+    // Обновляем поля
+    setState(() {
+      _caloriesController.text = newCalories.toString();
+      _proteinsController.text = newProteins.toString();
+      _fatsController.text = newFats.toString();
+      _carbohydratesController.text = newCarbohydrates.toString();
+    });
+  }
+
   Future<void> _saveMeal() async {
     if (_isEditMode) {
       // Режим редактирования
@@ -167,26 +216,44 @@ class _AddMealScreenState extends State<AddMealScreen> {
           date: widget.meal!.date,
         );
 
-        await _mealService.update(widget.meal!.id, updatedMeal);
+        debugPrint('🔄 Updating meal: id=${widget.meal!.id}, name=${updatedMeal.name}, weight=$weight, calories=$calories');
+        final result = await _mealService.update(widget.meal!.id, updatedMeal);
+        debugPrint('✅ Meal updated successfully: ${result.id}');
 
         if (mounted) {
+          setState(() {
+            _isSaving = false;
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Прием пищи обновлен'),
               backgroundColor: Color(AppConstants.primaryColor),
             ),
           );
+          // Возвращаем true, чтобы дашборд обновил данные
           Navigator.pop(context, true);
         }
       } catch (e) {
+        debugPrint('❌ Error updating meal: $e');
+        if (e is DioException) {
+          debugPrint('   Error details: ${DioErrorHandler.getDetailedError(e)}');
+        }
         setState(() {
           _isSaving = false;
         });
         if (mounted) {
+          String errorMessage;
+          if (e is DioException) {
+            errorMessage = DioErrorHandler.getErrorMessage(e);
+            debugPrint('   User-friendly message: $errorMessage');
+          } else {
+            errorMessage = 'Ошибка: ${e.toString()}';
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Ошибка: ${e.toString()}'),
+              content: Text(errorMessage),
               backgroundColor: Color(AppConstants.errorColor),
+              duration: const Duration(seconds: 4),
             ),
           );
         }
@@ -298,8 +365,10 @@ class _AddMealScreenState extends State<AddMealScreen> {
                     labelText: 'Вес (граммы)',
                     prefixIcon: Icon(Icons.scale),
                     border: OutlineInputBorder(),
+                    helperText: 'При изменении веса калории и БЖУ пересчитаются автоматически',
                   ),
                   keyboardType: TextInputType.number,
+                  onChanged: (_) => _recalculateNutritionForEdit(),
                 ),
                 const SizedBox(height: 16),
                 const Text(
@@ -335,8 +404,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
                         decoration: const InputDecoration(
                           labelText: 'Калории',
                           border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Colors.grey,
                         ),
                         keyboardType: TextInputType.number,
+                        readOnly: true,
+                        style: const TextStyle(color: Colors.black87),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -346,8 +419,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
                         decoration: const InputDecoration(
                           labelText: 'Белки (г)',
                           border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Colors.grey,
                         ),
                         keyboardType: TextInputType.number,
+                        readOnly: true,
+                        style: const TextStyle(color: Colors.black87),
                       ),
                     ),
                   ],
@@ -361,8 +438,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
                         decoration: const InputDecoration(
                           labelText: 'Жиры (г)',
                           border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Colors.grey,
                         ),
                         keyboardType: TextInputType.number,
+                        readOnly: true,
+                        style: const TextStyle(color: Colors.black87),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -372,8 +453,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
                         decoration: const InputDecoration(
                           labelText: 'Углеводы (г)',
                           border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Colors.grey,
                         ),
                         keyboardType: TextInputType.number,
+                        readOnly: true,
+                        style: const TextStyle(color: Colors.black87),
                       ),
                     ),
                   ],

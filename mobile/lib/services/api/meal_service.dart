@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../api/api_client.dart';
 import '../../config/api_config.dart';
 import '../../models/meal.dart';
@@ -47,12 +48,16 @@ class MealService {
   Future<Meal> update(String id, Meal meal) async {
     try {
       final requestData = meal.toJson();
+      debugPrint('🔄 MealService.update: id=$id, data=$requestData');
       final response = await _apiClient.put(
         '${ApiConfig.meals}/$id',
         data: requestData,
       );
-      return Meal.fromJson(response.data as Map<String, dynamic>);
+      final updatedMeal = Meal.fromJson(response.data as Map<String, dynamic>);
+      debugPrint('✅ MealService.update: Successfully updated meal ${updatedMeal.id}');
+      return updatedMeal;
     } catch (e) {
+      debugPrint('❌ MealService.update: Error updating meal $id: $e');
       rethrow;
     }
   }
