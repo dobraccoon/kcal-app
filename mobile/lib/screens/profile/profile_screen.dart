@@ -11,6 +11,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _calorieLimitController = TextEditingController();
+  final FocusNode _calorieLimitFocusNode = FocusNode();
   int? _calorieLimit;
   bool _isLoading = false;
 
@@ -23,6 +24,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _calorieLimitController.dispose();
+    _calorieLimitFocusNode.dispose();
     super.dispose();
   }
 
@@ -84,6 +86,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
 
       if (mounted) {
+        // Закрываем клавиатуру
+        _calorieLimitFocusNode.unfocus();
+        FocusScope.of(context).unfocus();
+        
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Лимит установлен: $limit ккал'),
@@ -122,6 +128,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     if (mounted) {
+      // Закрываем клавиатуру
+      _calorieLimitFocusNode.unfocus();
+      FocusScope.of(context).unfocus();
+      
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Лимит удален')),
       );
@@ -150,6 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 8),
             TextField(
               controller: _calorieLimitController,
+              focusNode: _calorieLimitFocusNode,
               decoration: InputDecoration(
                 labelText: 'Калорий в день',
                 prefixIcon: const Icon(Icons.local_fire_department),
@@ -163,6 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 hintText: 'Например: 2000',
               ),
               keyboardType: TextInputType.number,
+              onSubmitted: (_) => _saveCalorieLimit(), // Сохранение по Enter
             ),
             const SizedBox(height: 16),
             ElevatedButton(
