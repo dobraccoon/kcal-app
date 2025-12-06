@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import '../../models/product.dart';
-import '../../services/api/product_service.dart';
+import '../../services/local/local_product_service.dart';
 import '../../utils/constants.dart';
 import 'add_product_screen.dart';
 import 'edit_product_screen.dart';
@@ -14,7 +14,7 @@ class ProductsListScreen extends StatefulWidget {
 }
 
 class _ProductsListScreenState extends State<ProductsListScreen> {
-  final ProductService _productService = ProductService();
+  final LocalProductService _productService = LocalProductService();
   final TextEditingController _searchController = TextEditingController();
 
   List<Product> _products = [];
@@ -69,7 +69,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     });
   }
 
-  Future<void> _deleteProduct(String id) async {
+  Future<void> _deleteProduct(int id) async {
     try {
       await _productService.delete(id);
       if (mounted) {
@@ -192,7 +192,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                           label: 'Изменить',
                                         ),
                                         SlidableAction(
-                                          onPressed: (_) => _deleteProduct(product.id),
+                                          onPressed: (_) => _deleteProduct(product.id!),
                                           backgroundColor: Color(AppConstants.errorColor),
                                           foregroundColor: Colors.white,
                                           icon: Icons.delete,

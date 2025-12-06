@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
-import '../../services/api/product_service.dart';
+import '../../services/local/local_product_service.dart';
 import '../../utils/constants.dart';
 
 class EditProductScreen extends StatefulWidget {
@@ -13,7 +13,7 @@ class EditProductScreen extends StatefulWidget {
 }
 
 class _EditProductScreenState extends State<EditProductScreen> {
-  final ProductService _productService = ProductService();
+  final LocalProductService _productService = LocalProductService();
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _weightController;
@@ -65,7 +65,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
         carbohydrates: int.parse(_carbohydratesController.text),
       );
 
-      await _productService.update(widget.product.id, product);
+      await _productService.update(widget.product.id!, product);
 
       if (mounted) {
         Navigator.pop(context, true);

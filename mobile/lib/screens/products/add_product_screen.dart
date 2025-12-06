@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
-import '../../services/api/product_service.dart';
+import '../../services/local/local_product_service.dart';
 import '../../utils/constants.dart';
 
 class AddProductScreen extends StatefulWidget {
@@ -11,7 +11,7 @@ class AddProductScreen extends StatefulWidget {
 }
 
 class _AddProductScreenState extends State<AddProductScreen> {
-  final ProductService _productService = ProductService();
+  final LocalProductService _productService = LocalProductService();
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _weightController = TextEditingController(text: '100');
@@ -42,9 +42,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     });
 
     try {
-      // ProductRequestDto не содержит id
       final product = Product(
-        id: '', // Будет присвоен сервером
         name: _nameController.text.trim(),
         weight: int.parse(_weightController.text),
         calories: int.parse(_caloriesController.text),

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../models/meal.dart';
-import '../../services/api/product_service.dart';
-import '../../services/api/meal_service.dart';
+import '../../services/local/local_product_service.dart';
+import '../../services/local/local_meal_service.dart';
 import '../../utils/constants.dart';
-import '../../utils/dio_error_handler.dart';
-import 'package:dio/dio.dart';
 
 class AddMealScreen extends StatefulWidget {
   final Meal? meal; // Если передан, то режим редактирования
@@ -18,8 +16,8 @@ class AddMealScreen extends StatefulWidget {
 }
 
 class _AddMealScreenState extends State<AddMealScreen> {
-  final ProductService _productService = ProductService();
-  final MealService _mealService = MealService();
+  final LocalProductService _productService = LocalProductService();
+  final LocalMealService _mealService = LocalMealService();
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _weightController = TextEditingController(text: '100');
   final TextEditingController _nameController = TextEditingController();
@@ -217,7 +215,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
         );
 
         debugPrint('🔄 Updating meal: id=${widget.meal!.id}, name=${updatedMeal.name}, weight=$weight, calories=$calories');
-        final result = await _mealService.update(widget.meal!.id, updatedMeal);
+        final result = await _mealService.update(widget.meal!.id!, updatedMeal);
         debugPrint('✅ Meal updated successfully: ${result.id}');
 
         if (mounted) {
@@ -235,23 +233,13 @@ class _AddMealScreenState extends State<AddMealScreen> {
         }
       } catch (e) {
         debugPrint('❌ Error updating meal: $e');
-        if (e is DioException) {
-          debugPrint('   Error details: ${DioErrorHandler.getDetailedError(e)}');
-        }
         setState(() {
           _isSaving = false;
         });
         if (mounted) {
-          String errorMessage;
-          if (e is DioException) {
-            errorMessage = DioErrorHandler.getErrorMessage(e);
-            debugPrint('   User-friendly message: $errorMessage');
-          } else {
-            errorMessage = 'Ошибка: ${e.toString()}';
-          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(errorMessage),
+              content: Text('Ошибка обновления: ${e.toString()}'),
               backgroundColor: Color(AppConstants.errorColor),
               duration: const Duration(seconds: 4),
             ),

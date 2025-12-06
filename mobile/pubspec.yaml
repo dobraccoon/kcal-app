@@ -36,16 +36,10 @@ dependencies:
   # UI
   cupertino_icons: ^1.0.8
   
-  # HTTP & API
-  http: ^1.2.0
-  dio: ^5.4.0
-  
-  # State Management
-  provider: ^6.1.1
-  
   # Storage
-  flutter_secure_storage: ^9.0.0
   shared_preferences: ^2.2.2
+  sqflite: ^2.3.0
+  path: ^1.8.3
   
   # Utils
   intl: ^0.20.2

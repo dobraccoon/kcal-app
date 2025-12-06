@@ -1,12 +1,10 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import '../../models/meal.dart';
 import '../../models/stats.dart';
-import '../../services/api/meal_service.dart';
+import '../../services/local/local_meal_service.dart';
 import '../../services/storage/preferences_storage.dart';
 import '../../utils/constants.dart';
-import '../../utils/dio_error_handler.dart';
 import '../../widgets/common/meal_card.dart';
 import '../../widgets/common/nutrition_card.dart';
 import '../meals/add_meal_screen.dart';
@@ -19,7 +17,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
-  final MealService _mealService = MealService();
+  final LocalMealService _mealService = LocalMealService();
   final RefreshController _refreshController = RefreshController(initialRefresh: false);
 
   NutritionStats? _stats;
@@ -27,7 +25,6 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
   bool _isLoading = true;
   String? _error;
   int? _calorieLimit;
-  bool _statsLoadFailed = false;
 
   @override
   void initState() {
@@ -78,101 +75,22 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
       NutritionStats? stats;
       List<Meal> meals = [];
       
-      try {
-        stats = await _mealService.getStatsByDate(today);
-        _statsLoadFailed = false;
-        debugPrint('✅ Dashboard: Stats loaded successfully - calories: ${stats.calories}, proteins: ${stats.proteins}, fats: ${stats.fats}, carbs: ${stats.carbohydrates}');
-      } catch (e) {
-        // Если ошибка при загрузке статистики, показываем нули
-        debugPrint('⚠️ Dashboard: Failed to load stats, using zeros');
-        if (e is DioException) {
-          debugPrint('   Error: ${DioErrorHandler.getDetailedError(e)}');
-        } else {
-          debugPrint('   Error: $e');
-        }
-        stats = NutritionStats(
-          calories: 0,
-          proteins: 0,
-          fats: 0,
-          carbohydrates: 0,
-          date: today,
-        );
-        _statsLoadFailed = true;
-        debugPrint('✅ Dashboard: Created zero stats - calories: ${stats.calories}, proteins: ${stats.proteins}, fats: ${stats.fats}, carbs: ${stats.carbohydrates}');
-      }
+      // Загружаем статистику и список приемов пищи
+      stats = await _mealService.getStatsByDate(today);
+      meals = await _mealService.getByDate(today);
       
-      try {
-        meals = await _mealService.getByDate(today);
-        debugPrint('✅ Dashboard: Meals loaded successfully - count: ${meals.length}');
-      } catch (e) {
-        // Если ошибка при загрузке приемов пищи, показываем пустой список
-        debugPrint('⚠️ Dashboard: Failed to load meals, using empty list');
-        if (e is DioException) {
-          debugPrint('   Error: ${DioErrorHandler.getDetailedError(e)}');
-        } else {
-          debugPrint('   Error: $e');
-        }
-        meals = [];
-      }
+      debugPrint('✅ Dashboard: Stats loaded - calories: ${stats.calories}, proteins: ${stats.proteins}, fats: ${stats.fats}, carbs: ${stats.carbohydrates}');
+      debugPrint('✅ Dashboard: Meals loaded - count: ${meals.length}');
 
-      // Если статистика не загрузилась (ошибка API), но есть приемы пищи, вычисляем статистику из них
-      if (_statsLoadFailed && meals.isNotEmpty) {
-        debugPrint('⚠️ Dashboard: Stats failed to load but meals exist, calculating stats from meals');
-        int totalCalories = 0;
-        int totalProteins = 0;
-        int totalFats = 0;
-        int totalCarbs = 0;
-        
-        for (var meal in meals) {
-          totalCalories += meal.calories;
-          totalProteins += meal.proteins;
-          totalFats += meal.fats;
-          totalCarbs += meal.carbohydrates;
-        }
-        
-        stats = NutritionStats(
-          calories: totalCalories,
-          proteins: totalProteins,
-          fats: totalFats,
-          carbohydrates: totalCarbs,
-          date: today,
-        );
-        _statsLoadFailed = false; // Сбрасываем флаг, так как статистика теперь вычислена
-        debugPrint('✅ Dashboard: Calculated stats from meals - calories: $totalCalories, proteins: $totalProteins, fats: $totalFats, carbs: $totalCarbs');
-      }
-
-      debugPrint('✅ Dashboard: Setting state - stats: ${stats != null ? "present" : "null"}, meals count: ${meals.length}');
       setState(() {
         _stats = stats;
         _meals = meals;
         _isLoading = false;
       });
-      debugPrint('✅ Dashboard: State set - _stats: ${_stats != null ? "present (calories: ${_stats!.calories})" : "null"}');
-      
-      // Показываем уведомление, если статистика не загрузилась
-      if (_statsLoadFailed && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Не удалось загрузить статистику. Показаны нулевые значения.'),
-            duration: Duration(seconds: 3),
-            backgroundColor: Colors.orange,
-          ),
-        );
-      }
     } catch (e) {
-      // Критическая ошибка
-      String errorMessage;
-      if (e is DioException) {
-        errorMessage = DioErrorHandler.getErrorMessage(e);
-        debugPrint('❌ Dashboard: Critical DioException occurred');
-        debugPrint(DioErrorHandler.getDetailedError(e));
-      } else {
-        errorMessage = 'Ошибка: ${e.toString()}';
-        debugPrint('❌ Dashboard: Critical exception occurred: $e');
-      }
-      
+      debugPrint('❌ Dashboard: Error loading data: $e');
       setState(() {
-        _error = errorMessage;
+        _error = 'Ошибка загрузки данных: ${e.toString()}';
         _isLoading = false;
       });
     }
@@ -195,7 +113,7 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
     }
   }
 
-  Future<void> _deleteMeal(String mealId) async {
+  Future<void> _deleteMeal(int mealId) async {
     try {
       await _mealService.delete(mealId);
       if (mounted) {
@@ -205,20 +123,11 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
         await _loadData();
       }
     } catch (e) {
-      String errorMessage;
-      if (e is DioException) {
-        errorMessage = DioErrorHandler.getErrorMessage(e);
-        debugPrint('❌ Delete Meal: DioException occurred');
-        debugPrint(DioErrorHandler.getDetailedError(e));
-      } else {
-        errorMessage = 'Ошибка: ${e.toString()}';
-        debugPrint('❌ Delete Meal: Exception occurred: $e');
-      }
-      
+      debugPrint('❌ Delete Meal: Error: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(errorMessage),
+            content: Text('Ошибка удаления: ${e.toString()}'),
             backgroundColor: Color(AppConstants.errorColor),
           ),
         );
@@ -420,7 +329,7 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                           ..._meals.map(
                             (meal) => MealCard(
                               meal: meal,
-                              onDelete: () => _deleteMeal(meal.id),
+                              onDelete: () => _deleteMeal(meal.id!),
                               onEdit: () => _editMeal(meal),
                             ),
                           ),

@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/meal.dart';
 import '../../models/stats.dart';
-import '../../services/api/meal_service.dart';
+import '../../services/local/local_meal_service.dart';
 import '../../services/storage/preferences_storage.dart';
 import '../../utils/constants.dart';
-import '../../utils/dio_error_handler.dart';
 import '../../widgets/common/meal_card.dart';
 import '../../widgets/common/nutrition_card.dart';
 import '../meals/add_meal_screen.dart';
-import 'package:dio/dio.dart';
 
 class StatisticsScreen extends StatefulWidget {
   const StatisticsScreen({super.key});
@@ -19,7 +17,7 @@ class StatisticsScreen extends StatefulWidget {
 }
 
 class StatisticsScreenState extends State<StatisticsScreen> {
-  final MealService _mealService = MealService();
+  final LocalMealService _mealService = LocalMealService();
   
   DateTime _selectedDate = DateTime.now();
   NutritionStats? _stats;
@@ -75,9 +73,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
       });
     } catch (e) {
       debugPrint('❌ Statistics: Error loading stats: $e');
-      if (e is DioException) {
-        debugPrint('   Error: ${DioErrorHandler.getDetailedError(e)}');
-      }
       setState(() {
         _stats = NutritionStats(
           calories: 0,
@@ -108,13 +103,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
       });
     } catch (e) {
       debugPrint('❌ Statistics: Error loading meals: $e');
-      if (e is DioException) {
-        debugPrint('   Error: ${DioErrorHandler.getDetailedError(e)}');
-      }
       setState(() {
         _meals = [];
         _isMealsLoading = false;
-        _error = 'Ошибка при загрузке приемов пищи';
+        _error = 'Ошибка при загрузке приемов пищи: ${e.toString()}';
       });
     }
   }
@@ -184,7 +176,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     }
   }
 
-  Future<void> _deleteMeal(String mealId) async {
+  Future<void> _deleteMeal(int mealId) async {
     try {
       await _mealService.delete(mealId);
       if (mounted) {
@@ -194,17 +186,11 @@ class StatisticsScreenState extends State<StatisticsScreen> {
         await _loadData();
       }
     } catch (e) {
-      String errorMessage;
-      if (e is DioException) {
-        errorMessage = DioErrorHandler.getErrorMessage(e);
-      } else {
-        errorMessage = 'Ошибка: ${e.toString()}';
-      }
-      
+      debugPrint('❌ Statistics: Error deleting meal: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(errorMessage),
+            content: Text('Ошибка удаления: ${e.toString()}'),
             backgroundColor: Color(AppConstants.errorColor),
           ),
         );
@@ -609,7 +595,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
             ..._meals.map(
               (meal) => MealCard(
                 meal: meal,
-                onDelete: () => _deleteMeal(meal.id),
+                onDelete: () => _deleteMeal(meal.id!),
                 onEdit: () => _editMeal(meal),
               ),
             ),
