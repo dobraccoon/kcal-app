@@ -1,4 +1,0 @@
-rootProject.name = 'kcal-app'
-
-include 'backend'
-
