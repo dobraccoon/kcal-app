@@ -12,6 +12,13 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final TextEditingController _calorieLimitController = TextEditingController();
   final FocusNode _calorieLimitFocusNode = FocusNode();
+  
+  // Macro targets controllers
+  final TextEditingController _weightController = TextEditingController();
+  final TextEditingController _proteinPerKgController = TextEditingController();
+  final TextEditingController _fatPerKgController = TextEditingController();
+  final TextEditingController _carbsPerKgController = TextEditingController();
+  
   int? _calorieLimit;
   bool _isLoading = false;
 
@@ -19,12 +26,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadCalorieLimit();
+    _loadMacroTargets();
   }
 
   @override
   void dispose() {
     _calorieLimitController.dispose();
     _calorieLimitFocusNode.dispose();
+    _weightController.dispose();
+    _proteinPerKgController.dispose();
+    _fatPerKgController.dispose();
+    _carbsPerKgController.dispose();
     super.dispose();
   }
 
@@ -41,68 +53,155 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _saveCalorieLimit() async {
-    final text = _calorieLimitController.text.trim();
-    debugPrint('🔵 Profile: Saving calorie limit, input text: "$text"');
-    
-    if (text.isEmpty) {
-      debugPrint('⚠️ Profile: Empty text, clearing limit');
-      await _clearCalorieLimit();
-      return;
+  Future<void> _loadMacroTargets() async {
+    try {
+      final weight = await PreferencesStorage.getWeightKg();
+      final protein = await PreferencesStorage.getProteinPerKg();
+      final fat = await PreferencesStorage.getFatPerKg();
+      final carbs = await PreferencesStorage.getCarbsPerKg();
+      
+      debugPrint('✅ Profile: Loaded macro targets - weight: $weight, protein: $protein, fat: $fat, carbs: $carbs');
+      
+      setState(() {
+        _weightController.text = weight?.toString() ?? '';
+        _proteinPerKgController.text = protein?.toString() ?? '';
+        _fatPerKgController.text = fat?.toString() ?? '';
+        _carbsPerKgController.text = carbs?.toString() ?? '';
+      });
+    } catch (e) {
+      debugPrint('❌ Profile: Error loading macro targets: $e');
     }
+  }
+
+  Future<void> _saveAll() async {
+    // Validate and save calorie limit
+    final calorieLimitText = _calorieLimitController.text.trim();
+    int? calorieLimit;
     
-    final limit = int.tryParse(text);
-    debugPrint('🔵 Profile: Parsed limit: $limit');
-    
-    if (limit == null || limit <= 0) {
-      debugPrint('❌ Profile: Invalid limit value');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Введите корректное число больше 0'),
-            backgroundColor: Color(AppConstants.errorColor),
-          ),
-        );
+    if (calorieLimitText.isNotEmpty) {
+      calorieLimit = int.tryParse(calorieLimitText);
+      if (calorieLimit == null || calorieLimit <= 0) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Лимит калорий должен быть больше 0'),
+              backgroundColor: Color(AppConstants.errorColor),
+            ),
+          );
+        }
+        return;
       }
-      return;
     }
-    
+
+    // Validate and parse macro targets
+    final weightText = _weightController.text.trim();
+    final proteinText = _proteinPerKgController.text.trim();
+    final fatText = _fatPerKgController.text.trim();
+    final carbsText = _carbsPerKgController.text.trim();
+
+    double? weight;
+    double? protein;
+    double? fat;
+    double? carbs;
+
+    // Parse weight
+    if (weightText.isNotEmpty) {
+      weight = double.tryParse(weightText);
+      if (weight == null || weight < AppConstants.minWeightKg || weight > AppConstants.maxWeightKg) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Вес должен быть от ${AppConstants.minWeightKg} до ${AppConstants.maxWeightKg} кг'),
+              backgroundColor: Color(AppConstants.errorColor),
+            ),
+          );
+        }
+        return;
+      }
+    }
+
+    // Parse protein
+    if (proteinText.isNotEmpty) {
+      protein = double.tryParse(proteinText);
+      if (protein == null || protein < AppConstants.minPerKg || protein > AppConstants.maxPerKg) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Белки должны быть от ${AppConstants.minPerKg} до ${AppConstants.maxPerKg} г/кг'),
+              backgroundColor: Color(AppConstants.errorColor),
+            ),
+          );
+        }
+        return;
+      }
+    }
+
+    // Parse fat
+    if (fatText.isNotEmpty) {
+      fat = double.tryParse(fatText);
+      if (fat == null || fat < AppConstants.minPerKg || fat > AppConstants.maxPerKg) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Жиры должны быть от ${AppConstants.minPerKg} до ${AppConstants.maxPerKg} г/кг'),
+              backgroundColor: Color(AppConstants.errorColor),
+            ),
+          );
+        }
+        return;
+      }
+    }
+
+    // Parse carbs
+    if (carbsText.isNotEmpty) {
+      carbs = double.tryParse(carbsText);
+      if (carbs == null || carbs < AppConstants.minPerKg || carbs > AppConstants.maxPerKg) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Углеводы должны быть от ${AppConstants.minPerKg} до ${AppConstants.maxPerKg} г/кг'),
+              backgroundColor: Color(AppConstants.errorColor),
+            ),
+          );
+        }
+        return;
+      }
+    }
+
     setState(() {
       _isLoading = true;
     });
 
     try {
-      debugPrint('🔵 Profile: Saving limit to storage: $limit');
-      await PreferencesStorage.setCalorieLimit(limit);
-      
-      // Проверяем, что значение сохранилось
-      final savedLimit = await PreferencesStorage.getCalorieLimit();
-      debugPrint('✅ Profile: Limit saved, verification: $savedLimit');
-      
+      // Save all values
+      await PreferencesStorage.setCalorieLimit(calorieLimit);
+      await PreferencesStorage.setWeightKg(weight);
+      await PreferencesStorage.setProteinPerKg(protein);
+      await PreferencesStorage.setFatPerKg(fat);
+      await PreferencesStorage.setCarbsPerKg(carbs);
+
       await _loadCalorieLimit();
-      
+      await _loadMacroTargets();
+
       setState(() {
         _isLoading = false;
       });
 
       if (mounted) {
-        // Закрываем клавиатуру
-        _calorieLimitFocusNode.unfocus();
         FocusScope.of(context).unfocus();
-        
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Лимит установлен: $limit ккал'),
+          const SnackBar(
+            content: Text('Настройки сохранены'),
             backgroundColor: Color(AppConstants.primaryColor),
           ),
         );
       }
     } catch (e) {
-      debugPrint('❌ Profile: Error saving limit: $e');
+      debugPrint('❌ Profile: Error saving settings: $e');
       setState(() {
         _isLoading = false;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -174,11 +273,90 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 hintText: 'Например: 2000',
               ),
               keyboardType: TextInputType.number,
-              onSubmitted: (_) => _saveCalorieLimit(), // Сохранение по Enter
+            ),
+            
+            // Divider
+            const SizedBox(height: 32),
+            const Divider(),
+            const SizedBox(height: 16),
+            
+            // Macro Targets Section
+            const Text(
+              'Цели по макронутриентам',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Установите свой вес и цели по БЖУ (г/кг)',
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey,
+              ),
             ),
             const SizedBox(height: 16),
+            
+            // Weight field
+            TextField(
+              controller: _weightController,
+              decoration: const InputDecoration(
+                labelText: 'Вес (кг)',
+                prefixIcon: Icon(Icons.monitor_weight),
+                border: OutlineInputBorder(),
+                hintText: 'Например: 75',
+                helperText: '30-250 кг',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            const SizedBox(height: 16),
+            
+            // Protein field
+            TextField(
+              controller: _proteinPerKgController,
+              decoration: const InputDecoration(
+                labelText: 'Белки (г/кг)',
+                prefixIcon: Icon(Icons.fitness_center),
+                border: OutlineInputBorder(),
+                hintText: 'Например: 2.0',
+                helperText: '0-10 г/кг',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            const SizedBox(height: 16),
+            
+            // Fat field
+            TextField(
+              controller: _fatPerKgController,
+              decoration: const InputDecoration(
+                labelText: 'Жиры (г/кг)',
+                prefixIcon: Icon(Icons.water_drop),
+                border: OutlineInputBorder(),
+                hintText: 'Например: 1.0',
+                helperText: '0-10 г/кг',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            const SizedBox(height: 16),
+            
+            // Carbs field
+            TextField(
+              controller: _carbsPerKgController,
+              decoration: const InputDecoration(
+                labelText: 'Углеводы (г/кг)',
+                prefixIcon: Icon(Icons.grain),
+                border: OutlineInputBorder(),
+                hintText: 'Например: 3.0',
+                helperText: '0-10 г/кг',
+              ),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            ),
+            const SizedBox(height: 24),
+            
+            // Single unified save button
             ElevatedButton(
-              onPressed: _isLoading ? null : _saveCalorieLimit,
+              onPressed: _isLoading ? null : _saveAll,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Color(AppConstants.primaryColor),
                 foregroundColor: Colors.white,
@@ -193,7 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
-                  : const Text('Сохранить лимит'),
+                  : const Text('Сохранить все настройки'),
             ),
           ],
         ),

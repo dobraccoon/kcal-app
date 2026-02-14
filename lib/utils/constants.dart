@@ -5,6 +5,18 @@ class AppConstants {
   static const String usernameKey = 'username';
   static const String calorieLimitKey = 'daily_calorie_limit';
   
+  // Macro targets keys
+  static const String weightKgKey = 'weight_kg';
+  static const String proteinPerKgKey = 'protein_per_kg';
+  static const String fatPerKgKey = 'fat_per_kg';
+  static const String carbsPerKgKey = 'carbs_per_kg';
+  
+  // Validation ranges for macro targets
+  static const double minWeightKg = 30.0;
+  static const double maxWeightKg = 250.0;
+  static const double minPerKg = 0.0;
+  static const double maxPerKg = 10.0;
+  
   // Meal types
   static const List<String> mealTypes = [
     'Завтрак',

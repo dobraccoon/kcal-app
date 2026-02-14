@@ -30,6 +30,12 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
   bool _isLoading = true;
   String? _error;
   int? _calorieLimit;
+  
+  // Macro targets
+  double? _weightKg;
+  double? _proteinPerKg;
+  double? _fatPerKg;
+  double? _carbsPerKg;
 
   @override
   void initState() {
@@ -37,6 +43,7 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
     WidgetsBinding.instance.addObserver(this);
     _loadData();
     _loadCalorieLimit();
+    _loadMacroTargets();
   }
 
 
@@ -45,6 +52,7 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
     if (state == AppLifecycleState.resumed) {
       // Обновляем лимит при возврате в приложение
       _loadCalorieLimit();
+      _loadMacroTargets();
     }
   }
 
@@ -57,6 +65,26 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
       });
     } catch (e) {
       debugPrint('❌ Dashboard: Error loading calorie limit: $e');
+    }
+  }
+
+  Future<void> _loadMacroTargets() async {
+    try {
+      final weight = await PreferencesStorage.getWeightKg();
+      final protein = await PreferencesStorage.getProteinPerKg();
+      final fat = await PreferencesStorage.getFatPerKg();
+      final carbs = await PreferencesStorage.getCarbsPerKg();
+      
+      debugPrint('✅ Dashboard: Loaded macro targets - weight: $weight, protein: $protein, fat: $fat, carbs: $carbs');
+      
+      setState(() {
+        _weightKg = weight;
+        _proteinPerKg = protein;
+        _fatPerKg = fat;
+        _carbsPerKg = carbs;
+      });
+    } catch (e) {
+      debugPrint('❌ Dashboard: Error loading macro targets: $e');
     }
   }
 
@@ -540,6 +568,9 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                                         unit: 'г',
                                         icon: Icons.fitness_center,
                                         color: Colors.blue,
+                                        target: _weightKg != null && _proteinPerKg != null
+                                            ? (_weightKg! * _proteinPerKg!).round()
+                                            : null,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -550,6 +581,9 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                                         unit: 'г',
                                         icon: Icons.water_drop,
                                         color: Colors.orange,
+                                        target: _weightKg != null && _fatPerKg != null
+                                            ? (_weightKg! * _fatPerKg!).round()
+                                            : null,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -560,6 +594,9 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                                         unit: 'г',
                                         icon: Icons.grain,
                                         color: Colors.purple,
+                                        target: _weightKg != null && _carbsPerKg != null
+                                            ? (_weightKg! * _carbsPerKg!).round()
+                                            : null,
                                       ),
                                     ),
                                   ],
@@ -624,7 +661,7 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                     ),
                   ),
                 ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FloatingActionButton(
         onPressed: () async {
           final result = await Navigator.push(
             context,
@@ -634,9 +671,8 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
             await _loadData();
           }
         },
-        icon: const Icon(Icons.add),
-        label: const Text('Добавить прием пищи'),
         backgroundColor: Color(AppConstants.primaryColor),
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
