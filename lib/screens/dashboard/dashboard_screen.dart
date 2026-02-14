@@ -11,6 +11,7 @@ import '../../utils/constants.dart';
 import '../../widgets/common/meal_card.dart';
 import '../../widgets/common/nutrition_card.dart';
 import '../meals/add_meal_screen.dart';
+import '../profile/profile_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -378,6 +379,12 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                 case 'import':
                   await _importMeals();
                   break;
+                case 'profile':
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const ProfileScreen()),
+                  );
+                  break;
               }
             },
             itemBuilder: (context) => [
@@ -409,6 +416,17 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
                     Icon(Icons.download, size: 20),
                     SizedBox(width: 12),
                     Text('Import Meals'),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    Icon(Icons.person, size: 20),
+                    SizedBox(width: 12),
+                    Text('Profile'),
                   ],
                 ),
               ),

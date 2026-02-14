@@ -122,7 +122,6 @@ class _MainNavigatorState extends State<MainNavigator> {
             isVisible: _currentIndex == 2,
             wasVisible: _previousIndex == 2,
           ),
-          const ProfileScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -143,11 +142,6 @@ class _MainNavigatorState extends State<MainNavigator> {
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
             label: 'Статистика',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Профиль',
           ),
         ],
       ),
