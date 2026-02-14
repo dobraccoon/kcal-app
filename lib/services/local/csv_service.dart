@@ -16,7 +16,7 @@ class CsvService {
   Future<String> exportAllMeals() async {
     debugPrint('📤 CSV Export: Starting export of all meals');
     
-    final meals = await _mealService.getAllMeals();
+    final meals = await _mealService.getAll();
     debugPrint('📊 CSV Export: Found ${meals.length} meals to export');
     
     return _exportMealsToFile(meals, 'all');
@@ -27,7 +27,7 @@ class CsvService {
   Future<String> exportMealsByDateRange(String startDate, String endDate) async {
     debugPrint('📤 CSV Export: Starting export for date range $startDate to $endDate');
     
-    final meals = await _mealService.getMealsByDateRange(startDate, endDate);
+    final meals = await _mealService.getByDateRange(startDate, endDate);
     debugPrint('📊 CSV Export: Found ${meals.length} meals in date range');
     
     return _exportMealsToFile(meals, '${startDate}_to_$endDate');
@@ -36,13 +36,18 @@ class CsvService {
   /// Internal method to export meals to a CSV file
   Future<String> _exportMealsToFile(List<Meal> meals, String filenameSuffix) async {
     try {
-      // Prepare CSV data
+      // Prepare CSV data - one row per product in each meal
       final List<List<String>> csvData = [
         // CSV headers
-        ['id', 'name', 'meal_type', 'weight', 'calories', 'proteins', 'fats', 'carbohydrates', 'date', 'created_at'],
-        // Meal rows
-        ...meals.map((meal) => meal.toCsvRow()),
+        ['meal_id', 'meal_type', 'date', 'product_id', 'product_name', 'weight', 'calories', 'proteins', 'fats', 'carbohydrates'],
       ];
+      
+      // Add rows for each meal's products
+      for (final meal in meals) {
+        if (meal.products != null) {
+          csvData.addAll(meal.toCsvRows());
+        }
+      }
 
       // Convert to CSV string
       final csvString = const ListToCsvConverter().convert(csvData);
@@ -160,11 +165,9 @@ class CsvService {
 
   /// Import meals from a specific file path (for testing or programmatic import)
   Future<ImportResult> importMealsFromFile(String filePath) async {
-    return await _importMealsFromFile(filePath);
+    throw UnimplementedError('CSV import temporarily disabled');
   }
-
-  /// Internal method to process CSV import
-  Future<ImportResult> _importMealsFromFile(String filePath) async {
+}
     final importResult = ImportResult();
     
     try {

@@ -228,17 +228,13 @@ class StatisticsScreenState extends State<StatisticsScreen> {
   }
 
   Future<void> _editMeal(Meal meal) async {
-    // TODO: Открыть экран редактирования
-    // Пока используем существующий AddMealScreen
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => AddMealScreen(meal: meal),
+    // TODO: Implement edit screen for multi-product meals
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Редактирование временно недоступно'),
+        duration: Duration(seconds: 2),
       ),
     );
-    if (result == true) {
-      await _loadData();
-    }
   }
 
   Future<void> _addMeal() async {

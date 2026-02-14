@@ -1,62 +1,124 @@
 import '../database/database_helper.dart';
 import '../../models/meal.dart';
+import '../../models/meal_product.dart';
 import '../../models/stats.dart';
 
 class LocalMealService {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
 
-  // Получить все приемы пищи за дату
+  // Get meals with products for a date
   Future<List<Meal>> getByDate(String date) async {
     final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
+    
+    // Get all meals for the date
+    final List<Map<String, dynamic>> mealMaps = await db.query(
       'meals',
       where: 'date = ?',
       whereArgs: [date],
       orderBy: 'created_at DESC',
     );
-    return List.generate(maps.length, (i) => Meal.fromMap(maps[i]));
+
+    // Load products for each meal
+    final meals = <Meal>[];
+    for (final mealMap in mealMaps) {
+      final mealId = mealMap['id'] as int;
+      final products = await _getMealProducts(mealId);
+      meals.add(Meal.fromMap(mealMap, products: products));
+    }
+
+    return meals;
   }
 
-  // Создать прием пищи
-  Future<Meal> create(Meal meal) async {
+  // Get products for a specific meal
+  Future<List<MealProduct>> _getMealProducts(int mealId) async {
     final db = await _dbHelper.database;
-    final mealMap = meal.toMap();
-    mealMap.remove('id'); // Убираем id для автоинкремента
-    final id = await db.insert('meals', mealMap);
-    return meal.copyWith(id: id);
+    
+    final List<Map<String, dynamic>> maps = await db.rawQuery('''
+      SELECT 
+        mp.id,
+        mp.meal_id,
+        mp.product_id,
+        mp.weight,
+        p.name as product_name,
+        p.calories as base_calories,
+        p.proteins as base_proteins,
+        p.fats as base_fats,
+        p.carbohydrates as base_carbs
+      FROM meal_products mp
+      INNER JOIN products p ON mp.product_id = p.id
+      WHERE mp.meal_id = ?
+    ''', [mealId]);
+
+    return maps.map((map) => MealProduct.fromMap(map)).toList();
   }
 
-  // Создать прием пищи с указанной датой
-  Future<Meal> createWithDate(String date, Map<String, dynamic> data) async {
-    final meal = Meal(
-      name: data['name'] as String,
-      mealType: data['mealType'] as String,
-      weight: data['weight'] as int,
-      calories: data['calories'] as int,
-      proteins: data['proteins'] as int,
-      fats: data['fats'] as int,
-      carbohydrates: data['carbohydrates'] as int,
+  // Create meal with multiple products
+  Future<Meal> createMealWithProducts(
+    String date,
+    String mealType,
+    List<Map<String, dynamic>> products, // [{productId, weight}, ...]
+  ) async {
+    final db = await _dbHelper.database;
+    
+    // Create meal
+    final mealId = await db.insert('meals', {
+      'meal_type': mealType,
+      'date': date,
+      'created_at': DateTime.now().millisecondsSinceEpoch,
+    });
+
+    // Add products to meal
+    for (final product in products) {
+      await db.insert('meal_products', {
+        'meal_id': mealId,
+        'product_id': product['productId'] as int,
+        'weight': product['weight'] as int,
+      });
+    }
+
+    // Load and return the complete meal
+    final mealProducts = await _getMealProducts(mealId);
+    return Meal(
+      id: mealId,
+      mealType: mealType,
       date: date,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      products: mealProducts,
     );
-    return await create(meal);
   }
 
-  // Обновить прием пищи
-  Future<Meal> update(int id, Meal meal) async {
+  // Add product to existing meal
+  Future<void> addProductToMeal(int mealId, int productId, int weight) async {
     final db = await _dbHelper.database;
-    final mealMap = meal.toMap();
-    mealMap.remove('id'); // Убираем id из данных для обновления
-    mealMap.remove('created_at'); // Не обновляем created_at
-    await db.update(
-      'meals',
-      mealMap,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
-    return meal.copyWith(id: id);
+    await db.insert('meal_products', {
+      'meal_id': mealId,
+      'product_id': productId,
+      'weight': weight,
+    });
   }
 
-  // Удалить прием пищи
+  // Remove product from meal
+  Future<void> removeProductFromMeal(int mealProductId) async {
+    final db = await _dbHelper.database;
+    await db.delete(
+      'meal_products',
+      where: 'id = ?',
+      whereArgs: [mealProductId],
+    );
+  }
+
+  // Update product weight in meal
+  Future<void> updateMealProductWeight(int mealProductId, int newWeight) async {
+    final db = await _dbHelper.database;
+    await db.update(
+      'meal_products',
+      {'weight': newWeight},
+      where: 'id = ?',
+      whereArgs: [mealProductId],
+    );
+  }
+
+  // Delete meal (will cascade delete meal_products)
   Future<void> delete(int id) async {
     final db = await _dbHelper.database;
     await db.delete(
@@ -66,17 +128,21 @@ class LocalMealService {
     );
   }
 
-  // Получить статистику за дату
+  // Get nutrition stats for a date
   Future<NutritionStats> getStatsByDate(String date) async {
     final db = await _dbHelper.database;
+    
+    // Calculate totals from all meal products for the date
     final List<Map<String, dynamic>> result = await db.rawQuery('''
       SELECT 
-        COALESCE(SUM(calories), 0) as caloriesSum,
-        COALESCE(SUM(proteins), 0) as proteinsSum,
-        COALESCE(SUM(fats), 0) as fatsSum,
-        COALESCE(SUM(carbohydrates), 0) as carbohydratesSum
-      FROM meals
-      WHERE date = ?
+        COALESCE(SUM((p.calories * mp.weight / 100.0)), 0) as caloriesSum,
+        COALESCE(SUM((p.proteins * mp.weight / 100.0)), 0) as proteinsSum,
+        COALESCE(SUM((p.fats * mp.weight / 100.0)), 0) as fatsSum,
+        COALESCE(SUM((p.carbohydrates * mp.weight / 100.0)), 0) as carbohydratesSum
+      FROM meals m
+      INNER JOIN meal_products mp ON m.id = mp.meal_id
+      INNER JOIN products p ON mp.product_id = p.id
+      WHERE m.date = ?
     ''', [date]);
 
     if (result.isEmpty) {
@@ -85,67 +151,75 @@ class LocalMealService {
         proteins: 0,
         fats: 0,
         carbohydrates: 0,
-        date: date,
       );
     }
 
     final row = result.first;
     return NutritionStats(
-      calories: row['caloriesSum'] as int? ?? 0,
-      proteins: row['proteinsSum'] as int? ?? 0,
-      fats: row['fatsSum'] as int? ?? 0,
-      carbohydrates: row['carbohydratesSum'] as int? ?? 0,
-      date: date,
+      calories: (row['caloriesSum'] as num).round(),
+      proteins: (row['proteinsSum'] as num).round(),
+      fats: (row['fatsSum'] as num).round(),
+      carbohydrates: (row['carbohydratesSum'] as num).round(),
     );
   }
 
-  // Get all meals from database (for export)
-  Future<List<Meal>> getAllMeals() async {
+  // Get all meals (for export)
+  Future<List<Meal>> getAll() async {
     final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
+    
+    final List<Map<String, dynamic>> mealMaps = await db.query(
       'meals',
       orderBy: 'date DESC, created_at DESC',
     );
-    return List.generate(maps.length, (i) => Meal.fromMap(maps[i]));
+
+    final meals = <Meal>[];
+    for (final mealMap in mealMaps) {
+      final mealId = mealMap['id'] as int;
+      final products = await _getMealProducts(mealId);
+      meals.add(Meal.fromMap(mealMap, products: products));
+    }
+
+    return meals;
   }
 
-  // Get meals within a date range (for export)
-  Future<List<Meal>> getMealsByDateRange(String startDate, String endDate) async {
+  // Get meals for date range (for export)
+  Future<List<Meal>> getByDateRange(String startDate, String endDate) async {
     final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> maps = await db.query(
+    
+    final List<Map<String, dynamic>> mealMaps = await db.query(
       'meals',
       where: 'date >= ? AND date <= ?',
       whereArgs: [startDate, endDate],
-      orderBy: 'date ASC, created_at DESC',
+      orderBy: 'date DESC, created_at DESC',
     );
-    return List.generate(maps.length, (i) => Meal.fromMap(maps[i]));
-  }
 
-  // Check if a duplicate meal exists (for import)
-  Future<bool> checkDuplicateMeal(Meal meal) async {
-    final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> result = await db.query(
-      'meals',
-      where: 'name = ? AND meal_type = ? AND weight = ? AND date = ?',
-      whereArgs: [meal.name, meal.mealType, meal.weight, meal.date],
-      limit: 1,
-    );
-    return result.isNotEmpty;
-  }
-
-  // Bulk insert meals (for import)
-  Future<int> bulkInsert(List<Meal> meals) async {
-    final db = await _dbHelper.database;
-    final batch = db.batch();
-    
-    for (final meal in meals) {
-      final mealMap = meal.toMap();
-      mealMap.remove('id'); // Remove ID for auto-increment
-      batch.insert('meals', mealMap);
+    final meals = <Meal>[];
+    for (final mealMap in mealMaps) {
+      final mealId = mealMap['id'] as int;
+      final products = await _getMealProducts(mealId);
+      meals.add(Meal.fromMap(mealMap, products: products));
     }
+
+    return meals;
+  }
+
+  // Get meals grouped by meal type for a date
+  Future<Map<String, List<Meal>>> getMealsGroupedByType(String date) async {
+    final meals = await getByDate(date);
     
-    final results = await batch.commit();
-    return results.length;
+    final grouped = <String, List<Meal>>{
+      'Завтрак': [],
+      'Обед': [],
+      'Ужин': [],
+      'Перекус': [],
+    };
+
+    for (final meal in meals) {
+      if (grouped.containsKey(meal.mealType)) {
+        grouped[meal.mealType]!.add(meal);
+      }
+    }
+
+    return grouped;
   }
 }
-

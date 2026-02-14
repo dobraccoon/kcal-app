@@ -63,10 +63,14 @@ class MealCard extends StatelessWidget {
             ),
           ),
           title: Text(
-            meal.name,
+            meal.mealType,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          subtitle: Text('${meal.mealType} • ${meal.weight}г'),
+          subtitle: Text(
+            meal.products != null && meal.products!.isNotEmpty
+                ? meal.products!.map((p) => p.productName ?? 'Unknown').join(', ')
+                : 'No products',
+          ),
           trailing: SizedBox(
             width: 90,
             child: Column(
@@ -75,7 +79,7 @@ class MealCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '${meal.calories} ккал',
+                  '${meal.totalCalories} ккал',
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
                     color: Color(AppConstants.primaryColor),
@@ -84,7 +88,7 @@ class MealCard extends StatelessWidget {
                   maxLines: 1,
                 ),
                 Text(
-                  'Б:${meal.proteins} Ж:${meal.fats} У:${meal.carbohydrates}',
+                  'Б:${meal.totalProteins} Ж:${meal.totalFats} У:${meal.totalCarbohydrates}',
                   style: const TextStyle(fontSize: 11),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,

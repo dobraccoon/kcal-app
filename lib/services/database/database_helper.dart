@@ -41,8 +41,9 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _createDB,
+      onUpgrade: _upgradeDB,
       onOpen: (db) {
         debugPrint('✅ [DB] База данных открыта');
       },
@@ -58,23 +59,19 @@ class DatabaseHelper {
   }
 
   Future<void> _createDB(Database db, int version) async {
-    // Таблица meals (приемы пищи)
+    debugPrint('🔨 [DB] Creating database schema version $version');
+    
+    // Simplified meals table (no nutrition data, just metadata)
     await db.execute('''
       CREATE TABLE meals (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
         meal_type TEXT NOT NULL,
-        weight INTEGER NOT NULL,
-        calories INTEGER NOT NULL,
-        proteins INTEGER NOT NULL,
-        fats INTEGER NOT NULL,
-        carbohydrates INTEGER NOT NULL,
         date TEXT NOT NULL,
         created_at INTEGER NOT NULL
       )
     ''');
 
-    // Таблица products (продукты)
+    // Products table (unchanged)
     await db.execute('''
       CREATE TABLE products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -88,9 +85,130 @@ class DatabaseHelper {
       )
     ''');
 
-    // Индексы для быстрого поиска
+    // Junction table: meal_products
+    await db.execute('''
+      CREATE TABLE meal_products (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        meal_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        weight INTEGER NOT NULL,
+        FOREIGN KEY (meal_id) REFERENCES meals(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+      )
+    ''');
+
+    // Indexes for performance
     await db.execute('CREATE INDEX idx_meals_date ON meals(date)');
+    await db.execute('CREATE INDEX idx_meals_type_date ON meals(meal_type, date)');
     await db.execute('CREATE INDEX idx_products_name ON products(name)');
+    await db.execute('CREATE INDEX idx_meal_products_meal ON meal_products(meal_id)');
+    await db.execute('CREATE INDEX idx_meal_products_product ON meal_products(product_id)');
+    
+    debugPrint('✅ [DB] Database schema created successfully');
+  }
+
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    debugPrint('🔄 [DB] Upgrading database from version $oldVersion to $newVersion');
+    
+    if (oldVersion < 2) {
+      await _migrateToV2(db);
+    }
+    
+    debugPrint('✅ [DB] Database upgrade completed');
+  }
+
+
+  Future<void> _migrateToV2(Database db) async {
+    debugPrint('🔄 [DB] Starting migration to v2: Multi-product meals');
+    
+    try {
+      // Step 1: Create new tables
+      debugPrint('📦 [DB] Creating meal_products table');
+      await db.execute('''
+        CREATE TABLE meal_products (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          meal_id INTEGER NOT NULL,
+          product_id INTEGER NOT NULL,
+          weight INTEGER NOT NULL,
+          FOREIGN KEY (meal_id) REFERENCES meals(id) ON DELETE CASCADE,
+          FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+        )
+      ''');
+
+      await db.execute('CREATE INDEX idx_meal_products_meal ON meal_products(meal_id)');
+      await db.execute('CREATE INDEX idx_meal_products_product ON meal_products(product_id)');
+
+      // Step 2: Create new simplified meals table
+      debugPrint('📦 [DB] Creating new meals table structure');
+      await db.execute('''
+        CREATE TABLE meals_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          meal_type TEXT NOT NULL,
+          date TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+
+      // Step 3: Migrate existing data
+      debugPrint('🔄 [DB] Migrating existing meals data');
+      
+      // Get all existing meals
+      final existingMeals = await db.query('meals');
+      debugPrint('📊 [DB] Found ${existingMeals.length} existing meals to migrate');
+
+      for (final meal in existingMeals) {
+        final oldId = meal['id'] as int;
+        final mealType = meal['meal_type'] as String;
+        final date = meal['date'] as String;
+        final createdAt = meal['created_at'] as int;
+        final productName = meal['name'] as String;
+        final weight = meal['weight'] as int;
+
+        // Insert meal into new table
+        final newMealId = await db.insert('meals_new', {
+          'meal_type': mealType,
+          'date': date,
+          'created_at': createdAt,
+        });
+
+        // Try to find matching product by name
+        final products = await db.query(
+          'products',
+          where: 'name = ?',
+          whereArgs: [productName],
+          limit: 1,
+        );
+
+        if (products.isNotEmpty) {
+          final productId = products.first['id'] as int;
+          
+          // Create meal_product link
+          await db.insert('meal_products', {
+            'meal_id': newMealId,
+            'product_id': productId,
+            'weight': weight,
+          });
+          
+          debugPrint('✅ [DB] Migrated meal $oldId -> $newMealId with product $productName');
+        } else {
+          debugPrint('⚠️ [DB] Warning: Could not find product "$productName" for meal $oldId');
+        }
+      }
+
+      // Step 4: Drop old meals table and rename new one
+      debugPrint('🔄 [DB] Replacing old meals table');
+      await db.execute('DROP TABLE meals');
+      await db.execute('ALTER TABLE meals_new RENAME TO meals');
+      
+      // Recreate indexes
+      await db.execute('CREATE INDEX idx_meals_date ON meals(date)');
+      await db.execute('CREATE INDEX idx_meals_type_date ON meals(meal_type, date)');
+
+      debugPrint('✅ [DB] Migration to v2 completed successfully');
+    } catch (e) {
+      debugPrint('❌ [DB] Migration failed: $e');
+      rethrow;
+    }
   }
 
   // Загружает предустановленные продукты из JSON, если база пустая
