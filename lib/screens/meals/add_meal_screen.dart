@@ -27,11 +27,14 @@ class _AddMealScreenState extends State<AddMealScreen> {
   final TextEditingController _carbohydratesController = TextEditingController();
 
   List<Product> _searchResults = [];
+  List<Product> _allProducts = [];
+  List<Product> _filteredProducts = [];
   Product? _selectedProduct;
   String _selectedMealType = AppConstants.mealTypes[3]; // Перекус по умолчанию
   bool _isSearching = false;
   bool _isSaving = false;
   bool _isEditMode = false;
+  bool _isLoadingProducts = true;
   
   // Для автоматического пересчета в режиме редактирования
   int? _originalWeight;
@@ -44,6 +47,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
   void initState() {
     super.initState();
     _isEditMode = widget.meal != null;
+    _loadAllProducts();
     if (_isEditMode && widget.meal != null) {
       final meal = widget.meal!;
       _nameController.text = meal.name;
@@ -73,6 +77,40 @@ class _AddMealScreenState extends State<AddMealScreen> {
     _fatsController.dispose();
     _carbohydratesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadAllProducts() async {
+    setState(() {
+      _isLoadingProducts = true;
+    });
+
+    try {
+      final products = await _productService.getAll();
+      setState(() {
+        _allProducts = products;
+        _filteredProducts = products;
+        _isLoadingProducts = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoadingProducts = false;
+      });
+      debugPrint('❌ Error loading products: $e');
+    }
+  }
+
+  void _filterProducts(String query) {
+    if (query.isEmpty) {
+      setState(() {
+        _filteredProducts = _allProducts;
+      });
+    } else {
+      setState(() {
+        _filteredProducts = _allProducts
+            .where((product) => product.name.toLowerCase().contains(query.toLowerCase()))
+            .toList();
+      });
+    }
   }
 
   Future<void> _searchProducts(String query) async {
@@ -450,7 +488,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       : const Text('Сохранить', style: TextStyle(fontSize: 16)),
                 ),
               ] else ...[
-                // Поиск продукта (только в режиме создания)
+                // Search field (only in creation mode)
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
@@ -461,46 +499,67 @@ class _AddMealScreenState extends State<AddMealScreen> {
                             icon: const Icon(Icons.clear),
                             onPressed: () {
                               _searchController.clear();
-                              setState(() {
-                                _searchResults = [];
-                                _selectedProduct = null;
-                              });
+                              _filterProducts('');
                             },
                           )
                         : null,
                     border: const OutlineInputBorder(),
                   ),
                   onChanged: (value) {
-                    if (value.length >= 2) {
-                      _searchProducts(value);
-                    } else {
-                      setState(() {
-                        _searchResults = [];
-                      });
-                    }
+                    _filterProducts(value);
                   },
                 ),
-                // Результаты поиска
-                if (_isSearching)
+                const SizedBox(height: 16),
+                // Product list
+                if (_isLoadingProducts)
                   const Padding(
-                    padding: EdgeInsets.all(16.0),
+                    padding: EdgeInsets.all(32.0),
                     child: Center(child: CircularProgressIndicator()),
                   )
-                else if (_searchResults.isNotEmpty)
+                else if (_filteredProducts.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.all(32.0),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(Icons.search_off, size: 48, color: Colors.grey),
+                          SizedBox(height: 16),
+                          Text(
+                            'Продукты не найдены',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
                   Container(
-                    constraints: const BoxConstraints(maxHeight: 200),
+                    constraints: const BoxConstraints(maxHeight: 300),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey),
+                      border: Border.all(color: Colors.grey.shade300),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: ListView.builder(
                       shrinkWrap: true,
-                      itemCount: _searchResults.length,
+                      itemCount: _filteredProducts.length,
                       itemBuilder: (context, index) {
-                        final product = _searchResults[index];
+                        final product = _filteredProducts[index];
+                        final isSelected = _selectedProduct?.id == product.id;
                         return ListTile(
-                          title: Text(product.name),
-                          subtitle: Text('${product.calories.toStringAsFixed(0)} ккал / 100г'),
+                          selected: isSelected,
+                          selectedTileColor: Color(AppConstants.primaryColor).withValues(alpha: 0.1),
+                          title: Text(
+                            product.name,
+                            style: TextStyle(
+                              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                            ),
+                          ),
+                          subtitle: Text(
+                            '${product.calories.toStringAsFixed(0)} ккал / 100г · Б:${product.proteins.toStringAsFixed(0)}г Ж:${product.fats.toStringAsFixed(0)}г У:${product.carbohydrates.toStringAsFixed(0)}г',
+                          ),
+                          trailing: isSelected
+                              ? Icon(Icons.check_circle, color: Color(AppConstants.primaryColor))
+                              : null,
                           onTap: () => _selectProduct(product),
                         );
                       },
