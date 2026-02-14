@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import '../../models/meal.dart';
 import '../../models/stats.dart';
 import '../../services/local/local_meal_service.dart';
+import '../../services/local/csv_service.dart';
 import '../../services/storage/preferences_storage.dart';
 import '../../utils/constants.dart';
 import '../../widgets/common/meal_card.dart';
@@ -18,6 +21,7 @@ class DashboardScreen extends StatefulWidget {
 
 class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
   final LocalMealService _mealService = LocalMealService();
+  final CsvService _csvService = CsvService();
   final RefreshController _refreshController = RefreshController(initialRefresh: false);
 
   NutritionStats? _stats;
@@ -135,6 +139,219 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
     }
   }
 
+  // Export all meals to CSV
+  Future<void> _exportAllMeals() async {
+    try {
+      final filePath = await _csvService.exportAllMeals();
+      
+      // On macOS/desktop, use save dialog; on mobile, use share sheet
+      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+        final savedPath = await _csvService.saveExportedFileWithDialog(filePath);
+        
+        if (mounted) {
+          if (savedPath != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Meals exported to: ${savedPath.split('/').last}'),
+                backgroundColor: Color(AppConstants.primaryColor),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Export cancelled'),
+                backgroundColor: Colors.grey,
+              ),
+            );
+          }
+        }
+      } else {
+        await _csvService.shareExportedFile(filePath);
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Meals exported successfully'),
+              backgroundColor: Color(AppConstants.primaryColor),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ Export: Error exporting meals: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export failed: ${e.toString()}'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
+    }
+  }
+
+  // Export meals by date range
+  Future<void> _exportByDateRange() async {
+    // Show date range picker dialog
+    final now = DateTime.now();
+    final firstDate = DateTime(2020, 1, 1);
+    final lastDate = DateTime(2100, 12, 31);
+
+    final dateRange = await showDateRangePicker(
+      context: context,
+      firstDate: firstDate,
+      lastDate: lastDate,
+      initialDateRange: DateTimeRange(
+        start: DateTime(now.year, now.month, 1),
+        end: now,
+      ),
+    );
+
+    if (dateRange == null) return;
+
+    try {
+      final startDate = DateFormat('yyyy-MM-dd').format(dateRange.start);
+      final endDate = DateFormat('yyyy-MM-dd').format(dateRange.end);
+      
+      final filePath = await _csvService.exportMealsByDateRange(startDate, endDate);
+      
+      // On macOS/desktop, use save dialog; on mobile, use share sheet
+      if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+        final savedPath = await _csvService.saveExportedFileWithDialog(filePath);
+        
+        if (mounted) {
+          if (savedPath != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Exported meals from $startDate to $endDate'),
+                backgroundColor: Color(AppConstants.primaryColor),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Export cancelled'),
+                backgroundColor: Colors.grey,
+              ),
+            );
+          }
+        }
+      } else {
+        await _csvService.shareExportedFile(filePath);
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Exported meals from $startDate to $endDate'),
+              backgroundColor: Color(AppConstants.primaryColor),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ Export: Error exporting meals by date range: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Export failed: ${e.toString()}'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
+    }
+  }
+
+  // Import meals from CSV
+  Future<void> _importMeals() async {
+    try {
+      final result = await _csvService.importMealsFromCsv();
+      
+      if (!mounted) return;
+      
+      // Show import result dialog
+      await showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Import Results'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Total rows: ${result.totalRows}'),
+                const SizedBox(height: 8),
+                Text(
+                  'Imported: ${result.importedCount}',
+                  style: const TextStyle(
+                    color: Colors.green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (result.hasDuplicates) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Duplicates skipped: ${result.duplicates.length}',
+                    style: const TextStyle(color: Colors.orange),
+                  ),
+                ],
+                if (result.hasErrors) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Errors: ${result.errors.length}',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Error details:',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  ...result.errors.take(5).map(
+                    (error) => Padding(
+                      padding: const EdgeInsets.only(left: 8, top: 4),
+                      child: Text(
+                        '• $error',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  if (result.errors.length > 5)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, top: 4),
+                      child: Text(
+                        '... and ${result.errors.length - 5} more',
+                        style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      
+      // Reload data if any meals were imported
+      if (result.importedCount > 0) {
+        await _loadData();
+      }
+    } catch (e) {
+      debugPrint('❌ Import: Error importing meals: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Import failed: ${e.toString()}'),
+            backgroundColor: Color(AppConstants.errorColor),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -147,6 +364,57 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
     return Scaffold(
       appBar: AppBar(
         title: const Text('KCal App'),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            onSelected: (value) async {
+              switch (value) {
+                case 'export_all':
+                  await _exportAllMeals();
+                  break;
+                case 'export_range':
+                  await _exportByDateRange();
+                  break;
+                case 'import':
+                  await _importMeals();
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'export_all',
+                child: Row(
+                  children: [
+                    Icon(Icons.upload_file, size: 20),
+                    SizedBox(width: 12),
+                    Text('Export All Meals'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'export_range',
+                child: Row(
+                  children: [
+                    Icon(Icons.date_range, size: 20),
+                    SizedBox(width: 12),
+                    Text('Export Date Range'),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'import',
+                child: Row(
+                  children: [
+                    Icon(Icons.download, size: 20),
+                    SizedBox(width: 12),
+                    Text('Import Meals'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

@@ -98,5 +98,54 @@ class LocalMealService {
       date: date,
     );
   }
+
+  // Get all meals from database (for export)
+  Future<List<Meal>> getAllMeals() async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'meals',
+      orderBy: 'date DESC, created_at DESC',
+    );
+    return List.generate(maps.length, (i) => Meal.fromMap(maps[i]));
+  }
+
+  // Get meals within a date range (for export)
+  Future<List<Meal>> getMealsByDateRange(String startDate, String endDate) async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'meals',
+      where: 'date >= ? AND date <= ?',
+      whereArgs: [startDate, endDate],
+      orderBy: 'date ASC, created_at DESC',
+    );
+    return List.generate(maps.length, (i) => Meal.fromMap(maps[i]));
+  }
+
+  // Check if a duplicate meal exists (for import)
+  Future<bool> checkDuplicateMeal(Meal meal) async {
+    final db = await _dbHelper.database;
+    final List<Map<String, dynamic>> result = await db.query(
+      'meals',
+      where: 'name = ? AND meal_type = ? AND weight = ? AND date = ?',
+      whereArgs: [meal.name, meal.mealType, meal.weight, meal.date],
+      limit: 1,
+    );
+    return result.isNotEmpty;
+  }
+
+  // Bulk insert meals (for import)
+  Future<int> bulkInsert(List<Meal> meals) async {
+    final db = await _dbHelper.database;
+    final batch = db.batch();
+    
+    for (final meal in meals) {
+      final mealMap = meal.toMap();
+      mealMap.remove('id'); // Remove ID for auto-increment
+      batch.insert('meals', mealMap);
+    }
+    
+    final results = await batch.commit();
+    return results.length;
+  }
 }
 
