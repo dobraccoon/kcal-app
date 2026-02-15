@@ -4,6 +4,7 @@ import '../../models/product.dart';
 import '../../services/local/local_product_service.dart';
 import '../../services/local/local_dish_service.dart';
 import '../../utils/constants.dart';
+import '../products/add_product_screen.dart';
 
 class AddDishScreen extends StatefulWidget {
   final Dish? dish; // Optional for editing
@@ -75,6 +76,17 @@ class _AddDishScreenState extends State<AddDishScreen> {
       setState(() {
         _isLoadingProducts = false;
       });
+    }
+
+  }
+
+  Future<void> _navigateToAddProduct() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddProductScreen()),
+    );
+    if (result == true) {
+      await _loadAllProducts();
     }
   }
 
@@ -416,11 +428,24 @@ class _AddDishScreenState extends State<AddDishScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _filteredProducts.isEmpty
                     ? Center(
-                        child: Text(
-                          _searchController.text.isEmpty
-                              ? 'Нет доступных продуктов'
-                              : 'Продукты не найдены',
-                          style: TextStyle(color: Colors.grey[600]),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _searchController.text.isEmpty
+                                  ? 'Нет доступных продуктов'
+                                  : 'Продукты не найдены',
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                            if (_searchController.text.isNotEmpty) ...[
+                              const SizedBox(height: 16),
+                              ElevatedButton.icon(
+                                onPressed: _navigateToAddProduct,
+                                icon: const Icon(Icons.add),
+                                label: const Text('Создать продукт'),
+                              ),
+                            ],
+                          ],
                         ),
                       )
                     : ListView.builder(

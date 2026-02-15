@@ -6,6 +6,8 @@ import '../../services/local/local_product_service.dart';
 import '../../services/local/local_dish_service.dart';
 import '../../services/local/local_meal_service.dart';
 import '../../utils/constants.dart';
+import '../products/add_product_screen.dart';
+import '../dishes/add_dish_screen.dart';
 
 class AddMealScreen extends StatefulWidget {
   final String? date; // Date for creating the meal (format: yyyy-MM-dd)
@@ -208,6 +210,26 @@ class _AddMealScreenState extends State<AddMealScreen> {
   int _getTotalFats() => _selectedItems.fold(0, (sum, item) => sum + item.fats);
   int _getTotalCarbs() => _selectedItems.fold(0, (sum, item) => sum + item.carbohydrates);
 
+  Future<void> _navigateToAddProduct() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddProductScreen()),
+    );
+    if (result == true) {
+      await _loadData();
+    }
+  }
+
+  Future<void> _navigateToCreateDish() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddDishScreen()),
+    );
+    if (result == true) {
+      await _loadData();
+    }
+  }
+
   Future<void> _saveMeal() async {
     if (_selectedItems.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -340,7 +362,36 @@ class _AddMealScreenState extends State<AddMealScreen> {
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : _filteredItems.isEmpty
-                    ? const Center(child: Text('Ничего не найдено'))
+                    ? _searchController.text.isNotEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Text('Ничего не найдено', style: TextStyle(color: Colors.grey)),
+                                const SizedBox(height: 16.0),
+                                ElevatedButton.icon(
+                                  onPressed: _navigateToAddProduct,
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('Создать продукт'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.blue,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 8.0),
+                                ElevatedButton.icon(
+                                  onPressed: _navigateToCreateDish,
+                                  icon: const Icon(Icons.restaurant_menu),
+                                  label: const Text('Создать блюдо'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.orange,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : const Center(child: Text('Начните поиск', style: TextStyle(color: Colors.grey)))
                     : ListView.builder(
                         itemCount: _filteredItems.length,
                         itemBuilder: (context, index) {
