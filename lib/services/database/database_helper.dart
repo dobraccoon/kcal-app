@@ -41,7 +41,7 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onOpen: (db) {
@@ -103,6 +103,38 @@ class DatabaseHelper {
     await db.execute('CREATE INDEX idx_products_name ON products(name)');
     await db.execute('CREATE INDEX idx_meal_products_meal ON meal_products(meal_id)');
     await db.execute('CREATE INDEX idx_meal_products_product ON meal_products(product_id)');
+
+    // Dishes table (recipes created from products)
+    await db.execute('''
+      CREATE TABLE dishes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE,
+        description TEXT,
+        total_weight INTEGER NOT NULL,
+        calories_per_100g INTEGER NOT NULL,
+        proteins_per_100g INTEGER NOT NULL,
+        fats_per_100g INTEGER NOT NULL,
+        carbohydrates_per_100g INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+
+    // Junction table: dish_ingredients
+    await db.execute('''
+      CREATE TABLE dish_ingredients (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        dish_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        weight INTEGER NOT NULL,
+        FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+      )
+    ''');
+
+    // Indexes for dishes
+    await db.execute('CREATE INDEX idx_dishes_name ON dishes(name)');
+    await db.execute('CREATE INDEX idx_dish_ingredients_dish ON dish_ingredients(dish_id)');
+    await db.execute('CREATE INDEX idx_dish_ingredients_product ON dish_ingredients(product_id)');
     
     debugPrint('✅ [DB] Database schema created successfully');
   }
@@ -112,6 +144,10 @@ class DatabaseHelper {
     
     if (oldVersion < 2) {
       await _migrateToV2(db);
+    }
+    
+    if (oldVersion < 3) {
+      await _migrateToV3(db);
     }
     
     debugPrint('✅ [DB] Database upgrade completed');
@@ -207,6 +243,52 @@ class DatabaseHelper {
       debugPrint('✅ [DB] Migration to v2 completed successfully');
     } catch (e) {
       debugPrint('❌ [DB] Migration failed: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> _migrateToV3(Database db) async {
+    debugPrint('🔄 [DB] Starting migration to v3: Dishes feature');
+    
+    try {
+      // Create dishes table
+      debugPrint('📦 [DB] Creating dishes table');
+      await db.execute('''
+        CREATE TABLE dishes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL UNIQUE,
+          description TEXT,
+          total_weight INTEGER NOT NULL,
+          calories_per_100g INTEGER NOT NULL,
+          proteins_per_100g INTEGER NOT NULL,
+          fats_per_100g INTEGER NOT NULL,
+          carbohydrates_per_100g INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+
+      // Create dish_ingredients table
+      debugPrint('📦 [DB] Creating dish_ingredients table');
+      await db.execute('''
+        CREATE TABLE dish_ingredients (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          dish_id INTEGER NOT NULL,
+          product_id INTEGER NOT NULL,
+          weight INTEGER NOT NULL,
+          FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE CASCADE,
+          FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
+        )
+      ''');
+
+      // Create indexes for dishes
+      debugPrint('📦 [DB] Creating indexes for dishes');
+      await db.execute('CREATE INDEX idx_dishes_name ON dishes(name)');
+      await db.execute('CREATE INDEX idx_dish_ingredients_dish ON dish_ingredients(dish_id)');
+      await db.execute('CREATE INDEX idx_dish_ingredients_product ON dish_ingredients(product_id)');
+
+      debugPrint('✅ [DB] Migration to v3 completed successfully');
+    } catch (e) {
+      debugPrint('❌ [DB] Migration to v3 failed: $e');
       rethrow;
     }
   }

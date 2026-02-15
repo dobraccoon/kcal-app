@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../models/meal.dart';
 import '../../models/product.dart';
+import '../../models/dish.dart';
 import '../../services/local/local_product_service.dart';
+import '../../services/local/local_dish_service.dart';
 import '../../services/local/local_meal_service.dart';
 import '../../utils/constants.dart';
 
@@ -17,11 +19,13 @@ class AddMealScreen extends StatefulWidget {
 
 class _AddMealScreenState extends State<AddMealScreen> {
   final LocalProductService _productService = LocalProductService();
+  final LocalDishService _dishService = LocalDishService();
   final LocalMealService _mealService = LocalMealService();
   final TextEditingController _searchController = TextEditingController();
 
   List<Product> _allProducts = [];
-  List<Product> _filteredProducts = [];
+  List<Dish> _allDishes = [];
+  List<dynamic> _filteredItems = []; // Mix of Product and Dish
   Map<int, int> _selectedProducts = {}; // productId -> weight
   String _selectedMealType = AppConstants.mealTypes[0]; // Breakfast by default
   bool _isLoadingProducts = true;

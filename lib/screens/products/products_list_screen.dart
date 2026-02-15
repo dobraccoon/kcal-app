@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:intl/intl.dart';
 import '../../models/product.dart';
+import '../../models/dish.dart';
 import '../../services/local/local_product_service.dart';
+import '../../services/local/local_dish_service.dart';
 import '../../services/local/local_meal_service.dart';
 import '../../services/local/csv_service.dart';
 import '../../utils/constants.dart';
 import '../profile/profile_screen.dart';
 import 'add_product_screen.dart';
 import 'edit_product_screen.dart';
+import '../dishes/add_dish_screen.dart';
 
 class ProductsListScreen extends StatefulWidget {
   const ProductsListScreen({super.key});
@@ -20,12 +23,14 @@ class ProductsListScreen extends StatefulWidget {
 
 class _ProductsListScreenState extends State<ProductsListScreen> {
   final LocalProductService _productService = LocalProductService();
+  final LocalDishService _dishService = LocalDishService();
   final LocalMealService _mealService = LocalMealService();
   final CsvService _csvService = CsvService();
   final TextEditingController _searchController = TextEditingController();
 
   List<Product> _products = [];
-  List<Product> _filteredProducts = [];
+  List<Dish> _dishes = [];
+  List<dynamic> _filteredItems = []; // Mix of Product and Dish
   bool _isLoading = true;
   String? _error;
 
@@ -33,7 +38,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
   void initState() {
     super.initState();
     _loadProducts();
-    _searchController.addListener(_filterProducts);
+    _searchController.addListener(_filterItems);
   }
 
   @override
@@ -50,9 +55,11 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
 
     try {
       final products = await _productService.getAll();
+      final dishes = await _dishService.getAllDishes();
       setState(() {
         _products = products;
-        _filteredProducts = products;
+        _dishes = dishes;
+        _filterItems();
         _isLoading = false;
       });
     } catch (e) {
@@ -63,15 +70,19 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     }
   }
 
-  void _filterProducts() {
+  void _filterItems() {
     final query = _searchController.text.toLowerCase();
     setState(() {
       if (query.isEmpty) {
-        _filteredProducts = _products;
+        _filteredItems = [..._products, ..._dishes];
       } else {
-        _filteredProducts = _products
-            .where((product) => product.name.toLowerCase().contains(query))
+        final filteredProducts = _products
+            .where((p) => p.name.toLowerCase().contains(query))
             .toList();
+        final filteredDishes = _dishes
+            .where((d) => d.name.toLowerCase().contains(query))
+            .toList();
+        _filteredItems = [...filteredProducts, ...filteredDishes];
       }
     });
   }
@@ -104,6 +115,21 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
     );
     if (result == true) {
       await _loadProducts();
+    }
+  }
+
+  Future<void> _navigateToCreateDish() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddDishScreen()),
+    );
+    if (result == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Блюдо успешно создано!'),
+          backgroundColor: Color(AppConstants.primaryColor),
+        ),
+      );
     }
   }
 
@@ -437,9 +463,9 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                         ),
                       ),
                     ),
-                    // Список продуктов
+                    // Список продуктов и блюд
                     Expanded(
-                      child: _filteredProducts.isEmpty
+                      child: _filteredItems.isEmpty
                           ? const Center(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -447,7 +473,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                   Icon(Icons.restaurant_menu, size: 64, color: Colors.grey),
                                   SizedBox(height: 16),
                                   Text(
-                                    'Продукты не найдены',
+                                    'Продукты и блюда не найдены',
                                     style: TextStyle(color: Colors.grey),
                                   ),
                                 ],
@@ -456,10 +482,14 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                           : RefreshIndicator(
                               onRefresh: _loadProducts,
                               child: ListView.builder(
-                                itemCount: _filteredProducts.length,
+                                itemCount: _filteredItems.length,
                                 itemBuilder: (context, index) {
-                                  final product = _filteredProducts[index];
-                                  return Slidable(
+                                  final item = _filteredItems[index];
+                                  
+                                  // Handle Product
+                                  if (item is Product) {
+                                    final product = item;
+                                    return Slidable(
                                     endActionPane: ActionPane(
                                       motion: const DrawerMotion(),
                                       children: [
@@ -482,9 +512,26 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                     child: Card(
                                       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                                       child: ListTile(
-                                        title: Text(
-                                          product.name,
-                                          style: const TextStyle(fontWeight: FontWeight.bold),
+                                        title: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                product.name,
+                                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.blue.withOpacity(0.1),
+                                                borderRadius: BorderRadius.circular(4),
+                                              ),
+                                              child: const Text(
+                                                'Продукт',
+                                                style: TextStyle(fontSize: 10, color: Colors.blue),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         subtitle: Text('${product.weight}г'),
                                         trailing: Column(
@@ -508,16 +555,88 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                       ),
                                     ),
                                   );
+                                  } 
+                                  // Handle Dish
+                                  else if (item is Dish) {
+                                    final dish = item;
+                                    return Card(
+                                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                                      child: ListTile(
+                                        title: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                dish.name,
+                                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                              ),
+                                            ),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: Colors.orange.withOpacity(0.1),
+                                                borderRadius: BorderRadius.circular(4),
+                                              ),
+                                              child: const Text(
+                                                'Блюдо',
+                                                style: TextStyle(fontSize: 10, color: Colors.orange),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        subtitle: Text('${dish.totalWeight}г (из ${dish.ingredients?.length ?? 0} ингр.)'),
+                                        trailing: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            Text(
+                                              '${dish.caloriesPer100g} ккал/100г',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Color(AppConstants.primaryColor),
+                                              ),
+                                            ),
+                                            Text(
+                                              'Б:${dish.proteinsPer100g} Ж:${dish.fatsPer100g} У:${dish.carbohydratesPer100g}',
+                                              style: const TextStyle(fontSize: 12),
+                                            ),
+                                          ],
+                                        ),
+                                        onTap: () {
+                                          // Navigate to edit dish
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => AddDishScreen(dish: dish),
+                                            ),
+                                          ).then((_) => _loadProducts());
+                                        },
+                                      ),
+                                    );
+                                  }
+                                  return const SizedBox.shrink();
                                 },
                               ),
                             ),
                     ),
                   ],
                 ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _navigateToAdd,
-        backgroundColor: Color(AppConstants.primaryColor),
-        child: const Icon(Icons.add, color: Colors.white),
+      floatingActionButton: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          FloatingActionButton.small(
+            heroTag: 'create_dish',
+            onPressed: _navigateToCreateDish,
+            backgroundColor: Color(AppConstants.primaryColor),
+            child: const Icon(Icons.restaurant_menu, color: Colors.white, size: 20),
+          ),
+          const SizedBox(height: 8),
+          FloatingActionButton(
+            heroTag: 'add_product',
+            onPressed: _navigateToAdd,
+            backgroundColor: Color(AppConstants.primaryColor),
+            child: const Icon(Icons.add, color: Colors.white),
+          ),
+        ],
       ),
     );
   }
