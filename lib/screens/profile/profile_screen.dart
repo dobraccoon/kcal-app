@@ -94,10 +94,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     // Validate and parse macro targets
-    final weightText = _weightController.text.trim();
-    final proteinText = _proteinPerKgController.text.trim();
-    final fatText = _fatPerKgController.text.trim();
-    final carbsText = _carbsPerKgController.text.trim();
+    // Replace commas with dots for decimal parsing
+    final weightText = _weightController.text.trim().replaceAll(',', '.');
+    final proteinText = _proteinPerKgController.text.trim().replaceAll(',', '.');
+    final fatText = _fatPerKgController.text.trim().replaceAll(',', '.');
+    final carbsText = _carbsPerKgController.text.trim().replaceAll(',', '.');
 
     double? weight;
     double? protein;
