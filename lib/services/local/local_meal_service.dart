@@ -33,30 +33,33 @@ class LocalMealService {
   Future<List<MealProduct>> _getMealProducts(int mealId) async {
     final db = await _dbHelper.database;
     
+    // We use LEFT JOINs to fetch data from either products or dishes table
     final List<Map<String, dynamic>> maps = await db.rawQuery('''
       SELECT 
         mp.id,
         mp.meal_id,
         mp.product_id,
+        mp.dish_id,
         mp.weight,
-        p.name as product_name,
-        p.calories as base_calories,
-        p.proteins as base_proteins,
-        p.fats as base_fats,
-        p.carbohydrates as base_carbs
+        COALESCE(p.name, d.name) as product_name,
+        COALESCE(p.calories, d.calories_per_100g) as base_calories,
+        COALESCE(p.proteins, d.proteins_per_100g) as base_proteins,
+        COALESCE(p.fats, d.fats_per_100g) as base_fats,
+        COALESCE(p.carbohydrates, d.carbohydrates_per_100g) as base_carbs
       FROM meal_products mp
-      INNER JOIN products p ON mp.product_id = p.id
+      LEFT JOIN products p ON mp.product_id = p.id
+      LEFT JOIN dishes d ON mp.dish_id = d.id
       WHERE mp.meal_id = ?
     ''', [mealId]);
 
     return maps.map((map) => MealProduct.fromMap(map)).toList();
   }
 
-  // Create meal with multiple products
+  // Create meal with multiple products/dishes
   Future<Meal> createMealWithProducts(
     String date,
     String mealType,
-    List<Map<String, dynamic>> products, // [{productId, weight}, ...]
+    List<Map<String, dynamic>> items, // [{productId/dishId, weight}, ...]
   ) async {
     final db = await _dbHelper.database;
     
@@ -67,12 +70,13 @@ class LocalMealService {
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
 
-    // Add products to meal
-    for (final product in products) {
+    // Add products/dishes to meal
+    for (final item in items) {
       await db.insert('meal_products', {
         'meal_id': mealId,
-        'product_id': product['productId'] as int,
-        'weight': product['weight'] as int,
+        'product_id': item['productId'] as int?, // Nullable
+        'dish_id': item['dishId'] as int?,    // Nullable
+        'weight': item['weight'] as int,
       });
     }
 
@@ -87,12 +91,14 @@ class LocalMealService {
     );
   }
 
-  // Add product to existing meal
-  Future<void> addProductToMeal(int mealId, int productId, int weight) async {
+  // Add product/dish to existing meal
+  Future<void> addItemToMeal(int mealId, int? productId, int? dishId, int weight) async {
+    assert(productId != null || dishId != null);
     final db = await _dbHelper.database;
     await db.insert('meal_products', {
       'meal_id': mealId,
       'product_id': productId,
+      'dish_id': dishId,
       'weight': weight,
     });
   }

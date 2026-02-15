@@ -68,7 +68,7 @@ class MealCard extends StatelessWidget {
           ),
           subtitle: Text(
             meal.products != null && meal.products!.isNotEmpty
-                ? meal.products!.map((p) => p.productName ?? 'Unknown').join(', ')
+                ? meal.products!.map((p) => p.name ?? 'Unknown').join(', ')
                 : 'No products',
           ),
           trailing: SizedBox(

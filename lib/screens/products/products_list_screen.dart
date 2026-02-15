@@ -6,7 +6,7 @@ import '../../models/product.dart';
 import '../../models/dish.dart';
 import '../../services/local/local_product_service.dart';
 import '../../services/local/local_dish_service.dart';
-import '../../services/local/local_meal_service.dart';
+
 import '../../services/local/csv_service.dart';
 import '../../utils/constants.dart';
 import '../profile/profile_screen.dart';
@@ -24,7 +24,6 @@ class ProductsListScreen extends StatefulWidget {
 class _ProductsListScreenState extends State<ProductsListScreen> {
   final LocalProductService _productService = LocalProductService();
   final LocalDishService _dishService = LocalDishService();
-  final LocalMealService _mealService = LocalMealService();
   final CsvService _csvService = CsvService();
   final TextEditingController _searchController = TextEditingController();
 
@@ -154,21 +153,12 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
         final savedPath = await _csvService.saveExportedFileWithDialog(filePath);
         
         if (mounted) {
-          if (savedPath != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Meals exported to: ${savedPath.split('/').last}'),
-                backgroundColor: Color(AppConstants.primaryColor),
-              ),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Export cancelled'),
-                backgroundColor: Colors.grey,
-              ),
-            );
-          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Meals exported to: ${savedPath.split('/').last}'),
+              backgroundColor: Color(AppConstants.primaryColor),
+            ),
+          );
         }
       } else {
         await _csvService.shareExportedFile(filePath);
@@ -220,24 +210,15 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
       final filePath = await _csvService.exportMealsByDateRange(startDate, endDate);
       
       if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
-        final savedPath = await _csvService.saveExportedFileWithDialog(filePath);
+        await _csvService.saveExportedFileWithDialog(filePath);
         
         if (mounted) {
-          if (savedPath != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Exported meals from $startDate to $endDate'),
-                backgroundColor: Color(AppConstants.primaryColor),
-              ),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Export cancelled'),
-                backgroundColor: Colors.grey,
-              ),
-            );
-          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Exported meals from $startDate to $endDate'),
+              backgroundColor: Color(AppConstants.primaryColor),
+            ),
+          );
         }
       } else {
         await _csvService.shareExportedFile(filePath);
@@ -523,7 +504,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(
-                                                color: Colors.blue.withOpacity(0.1),
+                                                color: Colors.blue.withValues(alpha: 0.1),
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: const Text(
@@ -573,7 +554,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
                                             Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: BoxDecoration(
-                                                color: Colors.orange.withOpacity(0.1),
+                                                color: Colors.orange.withValues(alpha: 0.1),
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: const Text(

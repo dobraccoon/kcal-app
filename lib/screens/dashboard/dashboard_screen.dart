@@ -178,21 +178,12 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
         final savedPath = await _csvService.saveExportedFileWithDialog(filePath);
         
         if (mounted) {
-          if (savedPath != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Meals exported to: ${savedPath.split('/').last}'),
-                backgroundColor: Color(AppConstants.primaryColor),
-              ),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Export cancelled'),
-                backgroundColor: Colors.grey,
-              ),
-            );
-          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Meals exported to: ${savedPath.split('/').last}'),
+              backgroundColor: Color(AppConstants.primaryColor),
+            ),
+          );
         }
       } else {
         await _csvService.shareExportedFile(filePath);
@@ -246,24 +237,15 @@ class DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObs
       
       // On macOS/desktop, use save dialog; on mobile, use share sheet
       if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
-        final savedPath = await _csvService.saveExportedFileWithDialog(filePath);
+        await _csvService.saveExportedFileWithDialog(filePath);
         
         if (mounted) {
-          if (savedPath != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Exported meals from $startDate to $endDate'),
-                backgroundColor: Color(AppConstants.primaryColor),
-              ),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Export cancelled'),
-                backgroundColor: Colors.grey,
-              ),
-            );
-          }
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Exported meals from $startDate to $endDate'),
+              backgroundColor: Color(AppConstants.primaryColor),
+            ),
+          );
         }
       } else {
         await _csvService.shareExportedFile(filePath);

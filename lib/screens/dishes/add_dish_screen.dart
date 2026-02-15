@@ -22,7 +22,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
 
   List<Product> _allProducts = [];
   List<Product> _filteredProducts = [];
-  Map<int, int> _selectedIngredients = {}; // productId -> weight
+  final Map<int, int> _selectedIngredients = {}; // productId -> weight
   bool _isLoadingProducts = true;
   bool _isSaving = false;
 
@@ -272,7 +272,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
               padding: const EdgeInsets.all(16),
               margin: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(AppConstants.primaryColor).withOpacity(0.1),
+                color: const Color(AppConstants.primaryColor).withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Column(

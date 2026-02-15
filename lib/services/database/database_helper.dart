@@ -41,7 +41,7 @@ class DatabaseHelper {
 
     final db = await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _createDB,
       onUpgrade: _upgradeDB,
       onOpen: (db) {
@@ -85,25 +85,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // Junction table: meal_products
-    await db.execute('''
-      CREATE TABLE meal_products (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        meal_id INTEGER NOT NULL,
-        product_id INTEGER NOT NULL,
-        weight INTEGER NOT NULL,
-        FOREIGN KEY (meal_id) REFERENCES meals(id) ON DELETE CASCADE,
-        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT
-      )
-    ''');
-
-    // Indexes for performance
-    await db.execute('CREATE INDEX idx_meals_date ON meals(date)');
-    await db.execute('CREATE INDEX idx_meals_type_date ON meals(meal_type, date)');
-    await db.execute('CREATE INDEX idx_products_name ON products(name)');
-    await db.execute('CREATE INDEX idx_meal_products_meal ON meal_products(meal_id)');
-    await db.execute('CREATE INDEX idx_meal_products_product ON meal_products(product_id)');
-
     // Dishes table (recipes created from products)
     await db.execute('''
       CREATE TABLE dishes (
@@ -119,6 +100,21 @@ class DatabaseHelper {
       )
     ''');
 
+    // Junction table: meal_products (supports both products and dishes)
+    await db.execute('''
+      CREATE TABLE meal_products (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        meal_id INTEGER NOT NULL,
+        product_id INTEGER,
+        dish_id INTEGER,
+        weight INTEGER NOT NULL,
+        FOREIGN KEY (meal_id) REFERENCES meals(id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT,
+        FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE RESTRICT,
+        CHECK (product_id IS NOT NULL OR dish_id IS NOT NULL)
+      )
+    ''');
+
     // Junction table: dish_ingredients
     await db.execute('''
       CREATE TABLE dish_ingredients (
@@ -131,8 +127,14 @@ class DatabaseHelper {
       )
     ''');
 
-    // Indexes for dishes
+    // Indexes for performance
+    await db.execute('CREATE INDEX idx_meals_date ON meals(date)');
+    await db.execute('CREATE INDEX idx_meals_type_date ON meals(meal_type, date)');
+    await db.execute('CREATE INDEX idx_products_name ON products(name)');
     await db.execute('CREATE INDEX idx_dishes_name ON dishes(name)');
+    await db.execute('CREATE INDEX idx_meal_products_meal ON meal_products(meal_id)');
+    await db.execute('CREATE INDEX idx_meal_products_product ON meal_products(product_id)');
+    await db.execute('CREATE INDEX idx_meal_products_dish ON meal_products(dish_id)');
     await db.execute('CREATE INDEX idx_dish_ingredients_dish ON dish_ingredients(dish_id)');
     await db.execute('CREATE INDEX idx_dish_ingredients_product ON dish_ingredients(product_id)');
     
@@ -148,6 +150,10 @@ class DatabaseHelper {
     
     if (oldVersion < 3) {
       await _migrateToV3(db);
+    }
+
+    if (oldVersion < 4) {
+      await _migrateToV4(db);
     }
     
     debugPrint('✅ [DB] Database upgrade completed');
@@ -289,6 +295,58 @@ class DatabaseHelper {
       debugPrint('✅ [DB] Migration to v3 completed successfully');
     } catch (e) {
       debugPrint('❌ [DB] Migration to v3 failed: $e');
+      rethrow;
+    }
+  }
+
+  Future<void> _migrateToV4(Database db) async {
+    debugPrint('🔄 [DB] Starting migration to v4: Dishes in meals support');
+    
+    try {
+      // Step 1: Create new meal_products table with support for dishes
+      debugPrint('📦 [DB] Creating new meal_products table structure');
+      await db.execute('''
+        CREATE TABLE meal_products_v4 (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          meal_id INTEGER NOT NULL,
+          product_id INTEGER,
+          dish_id INTEGER,
+          weight INTEGER NOT NULL,
+          FOREIGN KEY (meal_id) REFERENCES meals(id) ON DELETE CASCADE,
+          FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT,
+          FOREIGN KEY (dish_id) REFERENCES dishes(id) ON DELETE RESTRICT,
+          CHECK (product_id IS NOT NULL OR dish_id IS NOT NULL)
+        )
+      ''');
+
+      // Step 2: Copy data from old table
+      debugPrint('🔄 [DB] Migrating existing meal_products data');
+      final existingProducts = await db.query('meal_products');
+      debugPrint('📊 [DB] Found ${existingProducts.length} entries to migrate');
+
+      for (final entry in existingProducts) {
+        await db.insert('meal_products_v4', {
+          'id': entry['id'],
+          'meal_id': entry['meal_id'],
+          'product_id': entry['product_id'],
+          'dish_id': null, // All existing entries are products
+          'weight': entry['weight'],
+        });
+      }
+
+      // Step 3: Replace old table with new one
+      debugPrint('🔄 [DB] Replacing old meal_products table');
+      await db.execute('DROP TABLE meal_products');
+      await db.execute('ALTER TABLE meal_products_v4 RENAME TO meal_products');
+
+      // Step 4: Recreate indexes
+      await db.execute('CREATE INDEX idx_meal_products_meal ON meal_products(meal_id)');
+      await db.execute('CREATE INDEX idx_meal_products_product ON meal_products(product_id)');
+      await db.execute('CREATE INDEX idx_meal_products_dish ON meal_products(dish_id)');
+
+      debugPrint('✅ [DB] Migration to v4 completed successfully');
+    } catch (e) {
+      debugPrint('❌ [DB] Migration to v4 failed: $e');
       rethrow;
     }
   }

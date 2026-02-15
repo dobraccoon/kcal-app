@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'products/products_list_screen.dart';
 import 'statistics/statistics_screen.dart';
-import 'profile/profile_screen.dart';
+
 
 // Обертка для Dashboard, которая обновляет лимит при показе
 class _DashboardWrapper extends StatefulWidget {
