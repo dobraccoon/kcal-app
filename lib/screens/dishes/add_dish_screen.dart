@@ -4,7 +4,7 @@ import '../../models/product.dart';
 import '../../services/local/local_product_service.dart';
 import '../../services/local/local_dish_service.dart';
 import '../../utils/constants.dart';
-import '../products/add_product_screen.dart';
+import 'product_selection_dialog.dart';
 
 class AddDishScreen extends StatefulWidget {
   final Dish? dish; // Optional for editing
@@ -19,85 +19,63 @@ class _AddDishScreenState extends State<AddDishScreen> {
   final LocalProductService _productService = LocalProductService();
   final LocalDishService _dishService = LocalDishService();
   final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _searchController = TextEditingController();
 
-  List<Product> _allProducts = [];
-  List<Product> _filteredProducts = [];
   final Map<int, int> _selectedIngredients = {}; // productId -> weight
-  bool _isLoadingProducts = true;
+  final Map<int, Product> _referencedProducts = {}; // productId -> Product cache
   bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    _loadAllProducts();
     _loadDishData();
-    _searchController.addListener(_filterProducts);
   }
 
-  void _filterProducts() {
-    final query = _searchController.text.toLowerCase();
-    setState(() {
-      if (query.isEmpty) {
-        _filteredProducts = _allProducts;
-      } else {
-        _filteredProducts = _allProducts
-            .where((p) => p.name.toLowerCase().contains(query))
-            .toList();
-      }
-    });
-  }
 
-  void _loadDishData() {
+
+  Future<void> _loadDishData() async {
     if (widget.dish != null) {
       _nameController.text = widget.dish!.name;
       
       if (widget.dish!.ingredients != null) {
-        for (final ingredient in widget.dish!.ingredients!) {
-          _selectedIngredients[ingredient.productId] = ingredient.weight;
-        }
+        final ingredientIds = widget.dish!.ingredients!.map((i) => i.productId).toList();
+        final products = await _productService.getByIds(ingredientIds);
+        
+        setState(() {
+          for (final product in products) {
+            _referencedProducts[product.id!] = product;
+          }
+          
+          for (final ingredient in widget.dish!.ingredients!) {
+            _selectedIngredients[ingredient.productId] = ingredient.weight;
+          }
+        });
       }
     }
   }
 
-  Future<void> _loadAllProducts() async {
-    setState(() {
-      _isLoadingProducts = true;
-    });
 
-    try {
-      final products = await _productService.getAll();
-      setState(() {
-        _allProducts = products;
-        _filteredProducts = products;
-        _isLoadingProducts = false;
-      });
-    } catch (e) {
-      setState(() {
-        _isLoadingProducts = false;
-      });
-    }
-
-  }
-
-  Future<void> _navigateToAddProduct() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddProductScreen()),
-    );
-    if (result == true) {
-      await _loadAllProducts();
-    }
-  }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
+  Future<void> _showProductSelection() async {
+    final Product? product = await showDialog<Product>(
+      context: context,
+      builder: (context) => const ProductSelectionDialog(),
+    );
+
+    if (product != null) {
+      _addIngredient(product);
+    }
+  }
+
   Future<void> _addIngredient(Product product) async {
+    // Add to reference map
+    _referencedProducts[product.id!] = product;
+
     final weight = await showDialog<int>(
       context: context,
       builder: (context) => _WeightDialog(
@@ -142,7 +120,9 @@ class _AddDishScreenState extends State<AddDishScreen> {
     int totalCarbohydrates = 0;
 
     for (var entry in _selectedIngredients.entries) {
-      final product = _allProducts.firstWhere((p) => p.id == entry.key);
+      final product = _referencedProducts[entry.key];
+      if (product == null) continue;
+
       final weight = entry.value;
       totalWeight += weight;
 
@@ -241,7 +221,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Ошибка: ${e.toString()}'),
+            content: Text('Ошибка: ${e.toString().replaceAll('Exception: ', '')}'),
             backgroundColor: Color(AppConstants.errorColor),
           ),
         );
@@ -357,7 +337,7 @@ class _AddDishScreenState extends State<AddDishScreen> {
                 itemBuilder: (context, index) {
                   final productId = _selectedIngredients.keys.elementAt(index);
                   final weight = _selectedIngredients[productId]!;
-                  final product = _allProducts.firstWhere((p) => p.id == productId);
+                  final product = _referencedProducts[productId]!;
 
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -394,86 +374,21 @@ class _AddDishScreenState extends State<AddDishScreen> {
               ),
             ),
 
-          // Available products section
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Доступные продукты:',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _searchController,
-                  decoration: const InputDecoration(
-                    hintText: 'Поиск продуктов...',
-                    prefixIcon: Icon(Icons.search),
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-              ],
-            ),
-          ),
 
-          // Available products list
-          Expanded(
-            flex: 2,
-            child: _isLoadingProducts
-                ? const Center(child: CircularProgressIndicator())
-                : _filteredProducts.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              _searchController.text.isEmpty
-                                  ? 'Нет доступных продуктов'
-                                  : 'Продукты не найдены',
-                              style: TextStyle(color: Colors.grey[600]),
-                            ),
-                            if (_searchController.text.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                onPressed: _navigateToAddProduct,
-                                icon: const Icon(Icons.add),
-                                label: const Text('Создать продукт'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: _filteredProducts.length,
-                        itemBuilder: (context, index) {
-                          final product = _filteredProducts[index];
-                      final isSelected = _selectedIngredients.containsKey(product.id);
-
-                      return ListTile(
-                        title: Text(product.name),
-                        subtitle: Text('${product.calories} ккал / 100г'),
-                        trailing: isSelected
-                            ? const Icon(Icons.check_circle, 
-                                color: Color(AppConstants.primaryColor))
-                            : IconButton(
-                                icon: const Icon(Icons.add_circle_outline),
-                                onPressed: () => _addIngredient(product),
-                              ),
-                        onTap: isSelected ? null : () => _addIngredient(product),
-                      );
-                    },
-                  ),
-          ),
         ],
       ),
-      floatingActionButton: _selectedIngredients.isNotEmpty
-          ? FloatingActionButton.extended(
+      floatingActionButton: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          FloatingActionButton.extended(
+            onPressed: _showProductSelection,
+            icon: const Icon(Icons.add),
+            label: const Text('Добавить ингредиент'),
+            heroTag: 'add_ingredient_fab', // Unique tag for multiple FABs
+          ),
+          if (_selectedIngredients.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            FloatingActionButton.extended(
               onPressed: _isSaving ? null : _saveDish,
               icon: _isSaving
                   ? const SizedBox(
@@ -486,11 +401,15 @@ class _AddDishScreenState extends State<AddDishScreen> {
                     )
                   : const Icon(Icons.save),
               label: Text(widget.dish != null ? 'Обновить' : 'Создать'),
-            )
-          : null,
+              heroTag: 'save_dish_fab', // Unique tag for multiple FABs
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
+
 
 // Nutrition pill widget
 class _NutritionPill extends StatelessWidget {

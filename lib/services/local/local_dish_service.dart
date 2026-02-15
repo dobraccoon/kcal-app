@@ -57,19 +57,27 @@ class LocalDishService {
     final nutrition = Dish.calculateNutritionPer100g(ingredientsList);
 
     // Create dish
-    final dishId = await db.insert(
-      'dishes',
-      {
-        'name': name,
-        'description': description,
-        'total_weight': nutrition['totalWeight'],
-        'calories_per_100g': nutrition['caloriesPer100g'],
-        'proteins_per_100g': nutrition['proteinsPer100g'],
-        'fats_per_100g': nutrition['fatsPer100g'],
-        'carbohydrates_per_100g': nutrition['carbohydratesPer100g'],
-        'created_at': DateTime.now().millisecondsSinceEpoch,
-      },
-    );
+    int dishId;
+    try {
+      dishId = await db.insert(
+        'dishes',
+        {
+          'name': name,
+          'description': description,
+          'total_weight': nutrition['totalWeight'],
+          'calories_per_100g': nutrition['caloriesPer100g'],
+          'proteins_per_100g': nutrition['proteinsPer100g'],
+          'fats_per_100g': nutrition['fatsPer100g'],
+          'carbohydrates_per_100g': nutrition['carbohydratesPer100g'],
+          'created_at': DateTime.now().millisecondsSinceEpoch,
+        },
+      );
+    } catch (e) {
+      if (e.toString().contains('UNIQUE constraint failed')) {
+        throw Exception('Блюдо с таким названием уже существует');
+      }
+      rethrow;
+    }
 
     // Insert ingredients
     for (final ingredient in ingredients) {
@@ -135,20 +143,27 @@ class LocalDishService {
     final nutrition = Dish.calculateNutritionPer100g(ingredientsList);
 
     // Update dish
-    await db.update(
-      'dishes',
-      {
-        'name': name,
-        'description': description,
-        'total_weight': nutrition['totalWeight'],
-        'calories_per_100g': nutrition['caloriesPer100g'],
-        'proteins_per_100g': nutrition['proteinsPer100g'],
-        'fats_per_100g': nutrition['fatsPer100g'],
-        'carbohydrates_per_100g': nutrition['carbohydratesPer100g'],
-      },
-      where: 'id = ?',
-      whereArgs: [dishId],
-    );
+    try {
+      await db.update(
+        'dishes',
+        {
+          'name': name,
+          'description': description,
+          'total_weight': nutrition['totalWeight'],
+          'calories_per_100g': nutrition['caloriesPer100g'],
+          'proteins_per_100g': nutrition['proteinsPer100g'],
+          'fats_per_100g': nutrition['fatsPer100g'],
+          'carbohydrates_per_100g': nutrition['carbohydratesPer100g'],
+        },
+        where: 'id = ?',
+        whereArgs: [dishId],
+      );
+    } catch (e) {
+      if (e.toString().contains('UNIQUE constraint failed')) {
+        throw Exception('Блюдо с таким названием уже существует');
+      }
+      rethrow;
+    }
 
     // Delete old ingredients
     await db.delete(

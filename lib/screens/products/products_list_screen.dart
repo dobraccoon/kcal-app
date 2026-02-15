@@ -129,6 +129,7 @@ class _ProductsListScreenState extends State<ProductsListScreen> {
           backgroundColor: Color(AppConstants.primaryColor),
         ),
       );
+      await _loadProducts();
     }
   }
 

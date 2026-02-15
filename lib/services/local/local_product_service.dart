@@ -30,6 +30,21 @@ class LocalProductService {
     return Product.fromMap(maps.first);
   }
 
+  // Получить список продуктов по ID
+  Future<List<Product>> getByIds(List<int> ids) async {
+    if (ids.isEmpty) return [];
+    
+    final db = await _dbHelper.database;
+    final placeholders = List.filled(ids.length, '?').join(',');
+    final List<Map<String, dynamic>> maps = await db.query(
+      'products',
+      where: 'id IN ($placeholders)',
+      whereArgs: ids,
+    );
+
+    return List.generate(maps.length, (i) => Product.fromMap(maps[i]));
+  }
+
   // Поиск продуктов по имени (регистронезависимый и с поддержкой fuzzy search)
   Future<List<Product>> search(String query) async {
     if (query.isEmpty) {
