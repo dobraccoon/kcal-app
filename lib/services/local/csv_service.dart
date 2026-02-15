@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:csv/csv.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -54,11 +53,9 @@ class CsvService {
       
       // Get the app's documents directory
       final directory = await getApplicationDocumentsDirectory();
-      
-      // Create filename with timestamp
-      final timestamp = DateTime.now().toIso8601String().replaceAll(':', '-').split('.')[0];
-      final filename = 'kcal_meals_export_${filenameSuffix}_$timestamp.csv';
-      final filePath = '${directory.path}/$filename';
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final fileName = 'kcal_meals_export_${filenameSuffix}_$timestamp.csv';
+      final filePath = '${directory.path}/$fileName';
       
       // Write to file
       final file = File(filePath);
@@ -67,48 +64,7 @@ class CsvService {
       debugPrint('✅ CSV Export: Successfully exported to $filePath');
       return filePath;
     } catch (e) {
-      debugPrint('❌ CSV Export: Error exporting meals: $e');
-      rethrow;
-    }
-  }
-
-  /// Save the exported CSV file using a save dialog (better for desktop platforms like macOS)
-  /// Returns the path where the file was saved, or null if user cancelled
-  Future<String?> saveExportedFileWithDialog(String sourcePath) async {
-    try {
-      final sourceFile = File(sourcePath);
-      if (!await sourceFile.exists()) {
-        throw Exception('Export file not found: $sourcePath');
-      }
-
-      // Read the CSV content
-      final csvContent = await sourceFile.readAsString();
-
-      // Extract filename from source path for suggested name
-      final sourceFilename = sourcePath.split('/').last;
-      
-      // Show save dialog
-      debugPrint('📁 CSV Export: Opening save dialog with filename: $sourceFilename');
-      final outputPath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save Meal Export',
-        fileName: sourceFilename,
-      );
-
-      if (outputPath == null) {
-        debugPrint('📥 CSV Export: User cancelled save dialog');
-        return null;
-      }
-
-      debugPrint('📁 CSV Export: User selected path: $outputPath');
-
-      // Write file to the selected location
-      final outputFile = File(outputPath);
-      await outputFile.writeAsString(csvContent);
-      
-      debugPrint('✅ CSV Export: File saved to $outputPath');
-      return outputPath;
-    } catch (e) {
-      debugPrint('❌ CSV Export: Error saving file: $e');
+      debugPrint('❌ CSV Export: Error during export: $e');
       rethrow;
     }
   }
@@ -131,100 +87,31 @@ class CsvService {
     }
   }
 
-  /// Import meals from a CSV file selected by the user
-  /// Returns an ImportResult with statistics about the import
-  Future<ImportResult> importMealsFromCsv() async {
-    debugPrint('📥 CSV Import: Starting import process');
-    
+  /// Save exported file with system dialog (for desktop platforms)
+  /// Returns the path where the file was saved
+  Future<String> saveExportedFileWithDialog(String filePath) async {
     try {
-      // Pick a CSV file
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['csv'],
-        allowMultiple: false,
-      );
-
-      if (result == null || result.files.isEmpty) {
-        debugPrint('📥 CSV Import: User cancelled file picker');
-        throw Exception('No file selected');
-      }
-
-      final filePath = result.files.single.path;
-      if (filePath == null) {
-        throw Exception('Invalid file path');
-      }
-
-      debugPrint('📥 CSV Import: Selected file: $filePath');
-      
-      return await _importMealsFromFile(filePath);
+      // On mobile, just share the file
+      await shareExportedFile(filePath);
+      return filePath;
     } catch (e) {
-      debugPrint('❌ CSV Import: Error during import: $e');
+      debugPrint('❌ CSV Export: Error in saveExportedFileWithDialog: $e');
       rethrow;
     }
+  }
+
+  /// Import meals from a CSV file selected by the user
+  /// TODO: Reimplement for multi-product meals structure
+  /// Returns an ImportResult with statistics about the import
+  Future<ImportResult> importMealsFromCsv() async {
+    debugPrint('📥 CSV Import: Import temporarily disabled during schema migration');
+    throw UnimplementedError('CSV import is temporarily disabled. Will be reimplemented for multi-product meals.');
   }
 
   /// Import meals from a specific file path (for testing or programmatic import)
+  /// TODO: Reimplement for multi-product meals structure
   Future<ImportResult> importMealsFromFile(String filePath) async {
-    throw UnimplementedError('CSV import temporarily disabled');
-  }
-}
-    final importResult = ImportResult();
-    
-    try {
-      // Read the CSV file
-      final file = File(filePath);
-      final csvString = await file.readAsString();
-      
-      // Parse CSV
-      final csvData = const CsvToListConverter().convert(csvString);
-      
-      if (csvData.isEmpty) {
-        throw Exception('CSV file is empty');
-      }
-
-      // Skip header row
-      final dataRows = csvData.skip(1).toList();
-      debugPrint('📊 CSV Import: Found ${dataRows.length} data rows');
-      
-      final mealsToImport = <Meal>[];
-      
-      // Process each row
-      for (var i = 0; i < dataRows.length; i++) {
-        try {
-          final row = dataRows[i];
-          final meal = Meal.fromCsvRow(row);
-          
-          // Check for duplicates
-          final isDuplicate = await _mealService.checkDuplicateMeal(meal);
-          if (isDuplicate) {
-            importResult.duplicates.add(meal);
-            debugPrint('⚠️ CSV Import: Row ${i + 2} is a duplicate: ${meal.name}');
-          } else {
-            mealsToImport.add(meal);
-            importResult.validMeals.add(meal);
-          }
-        } catch (e) {
-          importResult.errors.add('Row ${i + 2}: ${e.toString()}');
-          debugPrint('❌ CSV Import: Invalid row ${i + 2}: $e');
-        }
-      }
-      
-      importResult.totalRows = dataRows.length;
-      
-      debugPrint('📊 CSV Import: Valid meals: ${mealsToImport.length}, Duplicates: ${importResult.duplicates.length}, Errors: ${importResult.errors.length}');
-      
-      // Bulk insert valid meals (excluding duplicates)
-      if (mealsToImport.isNotEmpty) {
-        final insertedCount = await _mealService.bulkInsert(mealsToImport);
-        importResult.importedCount = insertedCount;
-        debugPrint('✅ CSV Import: Successfully imported $insertedCount meals');
-      }
-      
-      return importResult;
-    } catch (e) {
-      debugPrint('❌ CSV Import: Fatal error: $e');
-      rethrow;
-    }
+    throw UnimplementedError('CSV import is temporarily disabled. Will be reimplemented for multi-product meals.');
   }
 }
 
@@ -232,13 +119,11 @@ class CsvService {
 class ImportResult {
   int totalRows = 0;
   int importedCount = 0;
-  List<Meal> validMeals = [];
-  List<Meal> duplicates = [];
   List<String> errors = [];
+  List<dynamic> duplicates = []; // Placeholder for duplicates
 
   bool get hasErrors => errors.isNotEmpty;
   bool get hasDuplicates => duplicates.isNotEmpty;
-  int get skippedCount => duplicates.length + errors.length;
   
   String get summary {
     return 'Total: $totalRows, Imported: $importedCount, Duplicates: ${duplicates.length}, Errors: ${errors.length}';

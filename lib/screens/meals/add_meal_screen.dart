@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../models/meal.dart';
 import '../../models/product.dart';
 import '../../services/local/local_product_service.dart';
 import '../../services/local/local_meal_service.dart';
@@ -6,8 +7,9 @@ import '../../utils/constants.dart';
 
 class AddMealScreen extends StatefulWidget {
   final String? date; // Date for creating the meal (format: yyyy-MM-dd)
+  final Meal? meal; // Optional meal for editing
 
-  const AddMealScreen({super.key, this.date});
+  const AddMealScreen({super.key, this.date, this.meal});
 
   @override
   State<AddMealScreen> createState() => _AddMealScreenState();
@@ -29,6 +31,22 @@ class _AddMealScreenState extends State<AddMealScreen> {
   void initState() {
     super.initState();
     _loadAllProducts();
+    _loadMealData();
+  }
+
+  void _loadMealData() {
+    if (widget.meal != null) {
+      // Load existing meal data for editing
+      setState(() {
+        _selectedMealType = widget.meal!.mealType;
+        // Load products from meal
+        if (widget.meal!.products != null) {
+          for (final mealProduct in widget.meal!.products!) {
+            _selectedProducts[mealProduct.productId] = mealProduct.weight;
+          }
+        }
+      });
+    }
   }
 
   @override
@@ -69,10 +87,20 @@ class _AddMealScreenState extends State<AddMealScreen> {
     });
   }
 
-  void _addProduct(Product product) {
-    setState(() {
-      _selectedProducts[product.id!] = 100; // Default 100g
-    });
+  Future<void> _addProduct(Product product) async {
+    // Show weight dialog immediately
+    final weight = await showDialog<int>(
+      context: context,
+      builder: (context) => _WeightDialog(
+        productName: product.name,
+      ),
+    );
+    
+    if (weight != null && weight > 0) {
+      setState(() {
+        _selectedProducts[product.id!] = weight;
+      });
+    }
   }
 
   void _removeProduct(int productId) {
@@ -143,7 +171,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
     });
 
     try {
-      final dateToUse = widget.date ?? DateTime.now().toIso8601String().split('T')[0];
+      if (widget.meal != null) {
+        // Update existing meal - delete old and create new with same date
+        await _mealService.delete(widget.meal!.id!);
+      }
+      
+      final dateToUse = widget.meal?.date ?? widget.date ?? DateTime.now().toIso8601String().split('T')[0];
       
       // Convert selected products to the format expected by service
       final productsForMeal = _selectedProducts.entries
@@ -164,8 +197,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
           _isSaving = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Прием пищи добавлен'),
+          SnackBar(
+            content: Text(widget.meal != null ? 'Прием пищи обновлен' : 'Прием пищи добавлен'),
             backgroundColor: Color(AppConstants.primaryColor),
           ),
         );
@@ -190,7 +223,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Добавить прием пищи'),
+        title: Text(widget.meal != null ? 'Редактировать прием пищи' : 'Добавить прием пищи'),
       ),
       body: Column(
         children: [
@@ -380,7 +413,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                       ),
                     )
                   : const Icon(Icons.save),
-              label: const Text('Сохранить'),
+              label: Text(widget.meal != null ? 'Обновить' : 'Сохранить'),
             )
           : null,
     );
@@ -389,12 +422,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
 
 // Weight input dialog
 class _WeightDialog extends StatefulWidget {
-  final int initialWeight;
   final String productName;
+  final int? initialWeight; // Optional - null for new products
 
   const _WeightDialog({
-    required this.initialWeight,
     required this.productName,
+    this.initialWeight,
   });
 
   @override
@@ -407,7 +440,10 @@ class _WeightDialogState extends State<_WeightDialog> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialWeight.toString());
+    // Use current weight when editing, empty when adding new
+    _controller = TextEditingController(
+      text: widget.initialWeight?.toString(),
+    );
   }
 
   @override
@@ -424,6 +460,8 @@ class _WeightDialogState extends State<_WeightDialog> {
         controller: _controller,
         decoration: const InputDecoration(
           labelText: 'Вес (г)',
+          hintText: 'Введите вес продукта',
+          helperText: 'Например: 100, 250, 500',
           suffixText: 'г',
         ),
         keyboardType: TextInputType.number,
