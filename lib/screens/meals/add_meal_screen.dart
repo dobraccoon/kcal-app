@@ -6,8 +6,7 @@ import '../../services/local/local_product_service.dart';
 import '../../services/local/local_dish_service.dart';
 import '../../services/local/local_meal_service.dart';
 import '../../utils/constants.dart';
-import '../products/add_product_screen.dart';
-import '../dishes/add_dish_screen.dart';
+import '../dishes/product_selection_dialog.dart';
 
 class AddMealScreen extends StatefulWidget {
   final String? date; // Date for creating the meal (format: yyyy-MM-dd)
@@ -55,17 +54,18 @@ class _AddMealScreenState extends State<AddMealScreen> {
   final LocalProductService _productService = LocalProductService();
   final LocalDishService _dishService = LocalDishService();
   final LocalMealService _mealService = LocalMealService();
-  final TextEditingController _searchController = TextEditingController();
+
+  // _searchController removed
 
   List<Product> _allProducts = [];
   List<Dish> _allDishes = [];
-  List<dynamic> _filteredItems = []; // Mix of Product and Dish
+
+  // _filteredItems removed as search is moved to dialog
   
   // List of selected items (both products and dishes)
   final List<_MealItem> _selectedItems = [];
   
   String _selectedMealType = AppConstants.mealTypes[0]; // Breakfast by default
-  bool _isLoading = true;
   bool _isSaving = false;
 
   @override
@@ -76,13 +76,12 @@ class _AddMealScreenState extends State<AddMealScreen> {
 
   @override
   void dispose() {
-    _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _loadData() async {
     setState(() {
-      _isLoading = true;
+      // Data loading started
     });
 
     try {
@@ -93,8 +92,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
         setState(() {
           _allProducts = products;
           _allDishes = dishes;
-          _filteredItems = [...products, ...dishes];
-          _isLoading = false;
+
+
         });
 
         // Load existing meal data if editing
@@ -105,7 +104,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _isLoading = false;
+          // Error loading
         });
         debugPrint('❌ Error loading data: $e');
       }
@@ -153,19 +152,15 @@ class _AddMealScreenState extends State<AddMealScreen> {
     });
   }
 
-  void _filterItems(String query) {
-    setState(() {
-      if (query.isEmpty) {
-        _filteredItems = [..._allProducts, ..._allDishes];
-      } else {
-        final lowerQuery = query.toLowerCase();
-        final filteredProducts = _allProducts
-            .where((p) => p.name.toLowerCase().contains(lowerQuery));
-        final filteredDishes = _allDishes
-            .where((d) => d.name.toLowerCase().contains(lowerQuery));
-        _filteredItems = [...filteredProducts, ...filteredDishes];
-      }
-    });
+  Future<void> _showItemSelection() async {
+    final result = await showDialog(
+      context: context,
+      builder: (context) => const ProductSelectionDialog(allowDishes: true),
+    );
+
+    if (result != null) {
+      _addItem(result);
+    }
   }
 
   Future<void> _addItem(dynamic item) async {
@@ -188,9 +183,8 @@ class _AddMealScreenState extends State<AddMealScreen> {
           _selectedItems.add(_MealItem(dish: item as Dish, weight: weight));
         }
       });
-      _searchController.clear();
-      _filterItems('');
-    }
+
+  }
   }
 
   void _removeItem(int index) {
@@ -210,25 +204,77 @@ class _AddMealScreenState extends State<AddMealScreen> {
   int _getTotalFats() => _selectedItems.fold(0, (sum, item) => sum + item.fats);
   int _getTotalCarbs() => _selectedItems.fold(0, (sum, item) => sum + item.carbohydrates);
 
-  Future<void> _navigateToAddProduct() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddProductScreen()),
+  Widget _buildNutritionSummary() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(AppConstants.primaryColor).withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'Энергетическая ценность',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.black54,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${_getTotalCalories()} ккал',
+            style: const TextStyle(
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+              color: Color(AppConstants.primaryColor),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildMacroItem('Белки', '${_getTotalProteins()}г'),
+              _buildMacroItem('Жиры', '${_getTotalFats()}г'),
+              _buildMacroItem('Углев.', '${_getTotalCarbs()}г'),
+            ],
+          ),
+        ],
+      ),
     );
-    if (result == true) {
-      await _loadData();
-    }
   }
 
-  Future<void> _navigateToCreateDish() async {
-    final result = await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AddDishScreen()),
+  Widget _buildMacroItem(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey[600],
+          ),
+        ),
+      ],
     );
-    if (result == true) {
-      await _loadData();
-    }
   }
+
+  // Navigation methods removed as they are now handled in the dialog
+
 
   Future<void> _saveMeal() async {
     if (_selectedItems.isEmpty) {
@@ -301,6 +347,9 @@ class _AddMealScreenState extends State<AddMealScreen> {
       ),
       body: Column(
         children: [
+          // Nutrition Summary
+          _buildNutritionSummary(),
+
           // Meal type selector
           Padding(
             padding: const EdgeInsets.all(16.0),
@@ -331,110 +380,32 @@ class _AddMealScreenState extends State<AddMealScreen> {
           ),
           const Divider(),
           
-          // Search bar
+          const SizedBox(height: 16),
+          
+          // Add Ingredient Button
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                labelText: 'Поиск продукта или блюда',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          _filterItems('');
-                        },
-                      )
-                    : null,
-                border: const OutlineInputBorder(),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _showItemSelection,
+                icon: const Icon(Icons.add),
+                label: const Text('Добавить продукт или блюдо'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: Theme.of(context).primaryColor,
+                  foregroundColor: Colors.white,
+                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
               ),
-              onChanged: (value) {
-                _filterItems(value);
-              },
             ),
           ),
           const SizedBox(height: 16),
           
-          // Items list (Products/Dishes)
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _filteredItems.isEmpty
-                    ? _searchController.text.isNotEmpty
-                        ? Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text('Ничего не найдено', style: TextStyle(color: Colors.grey)),
-                                const SizedBox(height: 16.0),
-                                ElevatedButton.icon(
-                                  onPressed: _navigateToAddProduct,
-                                  icon: const Icon(Icons.add),
-                                  label: const Text('Создать продукт'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.blue,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                ),
-                                const SizedBox(height: 8.0),
-                                ElevatedButton.icon(
-                                  onPressed: _navigateToCreateDish,
-                                  icon: const Icon(Icons.restaurant_menu),
-                                  label: const Text('Создать блюдо'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.orange,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : const Center(child: Text('Начните поиск', style: TextStyle(color: Colors.grey)))
-                    : ListView.builder(
-                        itemCount: _filteredItems.length,
-                        itemBuilder: (context, index) {
-                          final item = _filteredItems[index];
-                          final isProduct = item is Product;
-                          final name = isProduct ? item.name : (item as Dish).name;
-                          final calories = isProduct ? item.calories : (item as Dish).caloriesPer100g;
-                          final typeLabel = isProduct ? 'Продукт' : 'Блюдо';
-                          final typeColor = isProduct ? Colors.blue : Colors.orange;
-                          
-                          return ListTile(
-                            title: Row(
-                              children: [
-                                Expanded(child: Text(name)),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: typeColor.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    typeLabel,
-                                    style: TextStyle(fontSize: 10, color: typeColor),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            subtitle: Text('$calories ккал / 100г'),
-                            trailing: IconButton(
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () => _addItem(item),
-                            ),
-                            onTap: () => _addItem(item),
-                          );
-                        },
-                      ),
-          ),
-          
           // Selected items section
           if (_selectedItems.isNotEmpty) ...[
             const Divider(),
-            Container(
-              constraints: const BoxConstraints(maxHeight: 200),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -489,28 +460,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Color(AppConstants.primaryColor).withValues(alpha: 0.1),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    'Всего: ${_getTotalCalories()} ккал',
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Б:${_getTotalProteins()}г  Ж:${_getTotalFats()}г  У:${_getTotalCarbs()}г',
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
+
           ],
         ],
       ),
@@ -529,6 +479,7 @@ class _AddMealScreenState extends State<AddMealScreen> {
                     )
                   : const Icon(Icons.save),
               label: Text(widget.meal != null ? 'Обновить' : 'Сохранить'),
+              heroTag: 'save_meal_fab',
             )
           : null,
     );

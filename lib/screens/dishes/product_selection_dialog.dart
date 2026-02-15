@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../models/product.dart';
+import '../../models/dish.dart';
 import '../../services/local/local_product_service.dart';
+import '../../services/local/local_dish_service.dart';
 import '../products/add_product_screen.dart';
+import '../dishes/add_dish_screen.dart';
 import '../../utils/constants.dart';
 
 class ProductSelectionDialog extends StatefulWidget {
-  const ProductSelectionDialog({super.key});
+  final bool allowDishes;
+
+  const ProductSelectionDialog({
+    super.key, 
+    this.allowDishes = false,
+  });
 
   @override
   State<ProductSelectionDialog> createState() => _ProductSelectionDialogState();
@@ -13,10 +21,11 @@ class ProductSelectionDialog extends StatefulWidget {
 
 class _ProductSelectionDialogState extends State<ProductSelectionDialog> {
   final LocalProductService _productService = LocalProductService();
+  final LocalDishService _dishService = LocalDishService();
   final TextEditingController _searchController = TextEditingController();
   
-  List<Product> _allProducts = [];
-  List<Product> _filteredProducts = [];
+  List<dynamic> _allProducts = [];
+  List<dynamic> _filteredProducts = [];
   bool _isLoading = true;
 
   @override
@@ -36,10 +45,12 @@ class _ProductSelectionDialogState extends State<ProductSelectionDialog> {
     setState(() => _isLoading = true);
     try {
       final products = await _productService.getAll();
+      final dishes = widget.allowDishes ? await _dishService.getAllDishes() : <Dish>[];
+      
       if (mounted) {
         setState(() {
-          _allProducts = products;
-          _filteredProducts = products;
+          _allProducts = [...products, ...dishes];
+          _filteredProducts = _allProducts;
           _isLoading = false;
         });
       }
@@ -56,9 +67,10 @@ class _ProductSelectionDialogState extends State<ProductSelectionDialog> {
       if (query.isEmpty) {
         _filteredProducts = _allProducts;
       } else {
-        _filteredProducts = _allProducts
-            .where((p) => p.name.toLowerCase().contains(query))
-            .toList();
+        _filteredProducts = _allProducts.where((item) {
+          final name = item is Product ? item.name : (item as Dish).name;
+          return name.toLowerCase().contains(query);
+        }).toList();
       }
     });
   }
@@ -67,6 +79,16 @@ class _ProductSelectionDialogState extends State<ProductSelectionDialog> {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const AddProductScreen()),
+    );
+    if (result == true) {
+      await _loadAllProducts();
+    }
+  }
+
+  Future<void> _navigateToCreateDish() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const AddDishScreen()),
     );
     if (result == true) {
       await _loadAllProducts();
@@ -136,17 +158,36 @@ class _ProductSelectionDialogState extends State<ProductSelectionDialog> {
                                   foregroundColor: Colors.white,
                                 ),
                               ),
+                              if (widget.allowDishes) ...[
+                                const SizedBox(height: 8),
+                                ElevatedButton.icon(
+                                  onPressed: _navigateToCreateDish,
+                                  icon: const Icon(Icons.restaurant_menu),
+                                  label: const Text('Создать блюдо'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.orange,
+                                    foregroundColor: Colors.white,
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         )
                       : ListView.builder(
                           itemCount: _filteredProducts.length,
                           itemBuilder: (context, index) {
-                            final product = _filteredProducts[index];
+                            final item = _filteredProducts[index];
+                            final isProduct = item is Product;
+                            final name = isProduct ? item.name : (item as Dish).name;
+                            final calories = isProduct ? item.calories : (item as Dish).caloriesPer100g;
+                            final typeIcon = isProduct ? Icons.restaurant : Icons.restaurant_menu;
+                            final typeColor = isProduct ? Colors.blue : Colors.orange;
+                            
                             return ListTile(
-                              title: Text(product.name),
-                              subtitle: Text('${product.calories} ккал / 100г'),
-                              onTap: () => Navigator.pop(context, product),
+                              leading: Icon(typeIcon, color: typeColor),
+                              title: Text(name),
+                              subtitle: Text('$calories ккал / 100г'),
+                              onTap: () => Navigator.pop(context, item),
                               trailing: const Icon(Icons.chevron_right),
                             );
                           },
