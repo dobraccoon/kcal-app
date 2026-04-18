@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getDishes, getProducts, createDish, updateDish, deleteDish } from '../api';
+import type { Dish, Product } from '../types';
+import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Modal from '../components/ui/Modal';
+import { fmt } from '../utils/format';
+
+interface IngRow { productId: number; productName: string; grams: number; }
+
+export default function DishesPage() {
+  const [search, setSearch] = useState('');
+  const [modal, setModal] = useState<Dish | 'new' | null>(null);
+  const [dishName, setDishName] = useState('');
+  const [ingredients, setIngredients] = useState<IngRow[]>([]);
+  const [ingSearch, setIngSearch] = useState('');
+  const qc = useQueryClient();
+
+  const { data: dishes = [] } = useQuery({ queryKey: ['dishes', search], queryFn: () => getDishes(search) });
+  const { data: products = [] } = useQuery({ queryKey: ['products', ingSearch], queryFn: () => getProducts(ingSearch) });
+
+  const createMut = useMutation({
+    mutationFn: () => createDish({ name: dishName, ingredients: ingredients.map(i => ({ productId: i.productId, grams: i.grams })) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dishes'] }); setModal(null); },
+  });
+  const updateMut = useMutation({
+    mutationFn: (id: number) => updateDish(id, { name: dishName, ingredients: ingredients.map(i => ({ productId: i.productId, grams: i.grams })) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['dishes'] }); setModal(null); },
+  });
+  const deleteMut = useMutation({
+    mutationFn: deleteDish,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['dishes'] }),
+  });
+
+  const openNew = () => { setDishName(''); setIngredients([]); setModal('new'); };
+  const openEdit = (d: Dish) => {
+    setDishName(d.name);
+    setIngredients(d.ingredients.map(i => ({ productId: i.productId, productName: i.productName, grams: Number(i.grams) })));
+    setModal(d);
+  };
+  const addIng = (p: Product) => {
+    setIngredients(r => [...r, { productId: p.id, productName: p.name, grams: 100 }]);
+    setIngSearch('');
+  };
+  const save = () => {
+    if (modal === 'new') createMut.mutate();
+    else if (modal && typeof modal === 'object') updateMut.mutate(modal.id);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Dishes</h1>
+        <Button onClick={openNew}>+ New dish</Button>
+      </div>
+
+      <Input placeholder="Search dishes…" value={search} onChange={e => setSearch(e.target.value)} />
+
+      {dishes.length === 0 && (
+        <Card style={{ padding: 32, textAlign: 'center' }}>
+          <div style={{ fontSize: 36, opacity: 0.3, marginBottom: 8 }}>🍽</div>
+          <div style={{ fontWeight: 600 }}>No dishes yet</div>
+          <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4, marginBottom: 16 }}>Create a dish from multiple products</div>
+          <Button size="sm" onClick={openNew}>Create dish</Button>
+        </Card>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {dishes.map(dish => (
+          <Card key={dish.id} style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: 15 }}>{dish.name}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-sec)', marginTop: 2 }}>
+                  {fmt(dish.kcalPer100)} kcal/100g · P {fmt(dish.proteinPer100)}g · F {fmt(dish.fatPer100)}g · C {fmt(dish.carbsPer100)}g · {fmt(dish.totalGrams)}g total
+                </div>
+              </div>
+              <button onClick={() => openEdit(dish)} style={iconBtnStyle}>✏</button>
+              <button onClick={() => { if (confirm('Delete dish?')) deleteMut.mutate(dish.id); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+            </div>
+            <div style={{ padding: '10px 16px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {dish.ingredients.map(ing => (
+                <span key={ing.productId} style={{
+                  fontSize: 12, padding: '3px 8px', background: 'var(--bg)', borderRadius: 20, color: 'var(--text-sec)',
+                }}>
+                  {ing.productName} {fmt(Number(ing.grams))}g
+                </span>
+              ))}
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {modal && (
+        <Modal title={modal === 'new' ? 'New dish' : 'Edit dish'} onClose={() => setModal(null)} maxWidth={540}>
+          <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <Input label="Dish name" value={dishName} onChange={e => setDishName(e.target.value)} placeholder="e.g. Greek salad" />
+
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', marginBottom: 8 }}>Ingredients</div>
+              {ingredients.map((ing, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ flex: 1, fontSize: 14 }}>{ing.productName}</div>
+                  <input type="number" min={1} value={ing.grams}
+                    onChange={e => setIngredients(r => r.map((x, j) => j === i ? { ...x, grams: Number(e.target.value) } : x))}
+                    style={{ width: 70, padding: '6px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, textAlign: 'center' }}
+                  />
+                  <span style={{ fontSize: 12, color: 'var(--text-sec)' }}>g</span>
+                  <button onClick={() => setIngredients(r => r.filter((_, j) => j !== i))} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--danger)', fontSize: 16 }}>×</button>
+                </div>
+              ))}
+
+              <div style={{ marginTop: 8, position: 'relative' }}>
+                <Input placeholder="Add ingredient…" value={ingSearch} onChange={e => setIngSearch(e.target.value)} />
+                {ingSearch && (
+                  <div style={{
+                    position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10,
+                    border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 8px 8px',
+                    background: 'var(--card)', maxHeight: 180, overflow: 'auto',
+                  }}>
+                    {products.filter(p => p.name.toLowerCase().includes(ingSearch.toLowerCase())).slice(0, 15).map(p => (
+                      <button key={p.id} onClick={() => addIng(p)} style={{
+                        width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                        padding: '8px 12px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left',
+                        borderBottom: '1px solid var(--border)',
+                      }}>
+                        <div style={{ flex: 1, fontSize: 14 }}>{p.name}</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(p.kcal)} kcal</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
+              <Button onClick={save} disabled={!dishName || ingredients.length === 0}>Save</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+const iconBtnStyle: React.CSSProperties = {
+  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
+};

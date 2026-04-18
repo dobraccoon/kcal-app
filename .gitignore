@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Java/Maven
+server/target/
+server/.mvn/
+server/mvnw
+server/mvnw.cmd
+
+# Node
+node_modules/
+web/node_modules/
+mobile/node_modules/
+web/dist/
+web/.env.local
+
+# Expo
+mobile/.expo/
+mobile/dist/
+mobile/.env
+
+# Environment files
+.env
+.env.local
+.env.production
+server/.env
+
+# Docker
+docker-compose.override.yml

@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getMeals, getProfile, deleteMeal } from '../api';
+import { today, shiftDate, dateLabel, fmt, MEAL_LABELS } from '../utils/format';
+import type { Meal } from '../types';
+import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import ProgressRing from '../components/ui/ProgressRing';
+import MacroBar from '../components/ui/MacroBar';
+import AddMealModal from '../components/AddMealModal';
+
+export default function StatsPage() {
+  const [date, setDate] = useState(today());
+  const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
+  const qc = useQueryClient();
+
+  const { data: meals = [] } = useQuery({ queryKey: ['meals', date], queryFn: () => getMeals(date) });
+  const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteMeal,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['meals'] }),
+  });
+
+  const totals = meals.reduce((acc, m) => ({
+    kcal: acc.kcal + m.totalKcal,
+    protein: acc.protein + m.totalProtein,
+    fat: acc.fat + m.totalFat,
+    carbs: acc.carbs + m.totalCarbs,
+  }), { kcal: 0, protein: 0, fat: 0, carbs: 0 });
+
+  const limit = profile?.calorieLimit;
+  const over = limit ? totals.kcal > limit : false;
+  const todayStr = today();
+  const canGoForward = date < todayStr;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
+      {/* Date navigation */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>Statistics</div>
+          <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
+        </div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {date !== todayStr && (
+            <Button variant="secondary" size="sm" onClick={() => setDate(todayStr)}>Today</Button>
+          )}
+          <input
+            type="date"
+            value={date}
+            max={todayStr}
+            onChange={e => setDate(e.target.value)}
+            style={{ padding: '7px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13 }}
+          />
+          <button onClick={() => setDate(d => shiftDate(d, -1))} style={navBtn}>‹</button>
+          <button onClick={() => canGoForward && setDate(d => shiftDate(d, 1))} disabled={!canGoForward} style={{ ...navBtn, opacity: canGoForward ? 1 : 0.3 }}>›</button>
+          <Button size="sm" onClick={() => setAddModal({})}>+ Add</Button>
+        </div>
+      </div>
+
+      <Card style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
+        <ProgressRing value={totals.kcal} max={limit || 2000} size={120} stroke={10} over={over}
+          label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : 'kcal'} />
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <MacroBar label="Protein" value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
+          <MacroBar label="Fat" value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
+          <MacroBar label="Carbs" value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
+        </div>
+      </Card>
+
+      {meals.length === 0 ? (
+        <Card style={{ padding: 32, textAlign: 'center' }}>
+          <div style={{ fontSize: 36, opacity: 0.3, marginBottom: 8 }}>📊</div>
+          <div style={{ fontWeight: 600 }}>No meals logged for this day</div>
+          <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4 }}>Add meals using the button above</div>
+        </Card>
+      ) : (
+        ['breakfast', 'lunch', 'dinner', 'snack'].map(type => {
+          const typeMeals = meals.filter(m => m.type === type);
+          if (!typeMeals.length) return null;
+          return (
+            <Card key={type} style={{ overflow: 'hidden' }}>
+              <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', fontWeight: 700, fontSize: 14 }}>
+                {MEAL_LABELS[type]}
+              </div>
+              {typeMeals.map((meal, i) => (
+                <div key={meal.id} style={{
+                  padding: '12px 16px', borderBottom: i < typeMeals.length - 1 ? '1px solid var(--border)' : 'none',
+                  display: 'flex', alignItems: 'center', gap: 12,
+                }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {meal.items.map(it => `${it.name} ${it.grams}g`).join(' · ')}
+                    </div>
+                    <div style={{ display: 'flex', gap: 10, fontSize: 12, marginTop: 4 }}>
+                      <b>{fmt(meal.totalKcal)} kcal</b>
+                      <span style={{ color: 'var(--protein)' }}>P {fmt(meal.totalProtein)}g</span>
+                      <span style={{ color: 'var(--fat)' }}>F {fmt(meal.totalFat)}g</span>
+                      <span style={{ color: 'var(--carbs)' }}>C {fmt(meal.totalCarbs)}g</span>
+                    </div>
+                  </div>
+                  <button onClick={() => setAddModal({ meal })} style={iconBtnStyle}>✏</button>
+                  <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(meal.id); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+                </div>
+              ))}
+            </Card>
+          );
+        })
+      )}
+
+      {addModal && (
+        <AddMealModal
+          initialMeal={addModal.meal}
+          initialType={addModal.type}
+          defaultDate={date}
+          onClose={() => setAddModal(null)}
+          onSaved={() => { setAddModal(null); qc.invalidateQueries({ queryKey: ['meals'] }); }}
+        />
+      )}
+    </div>
+  );
+}
+
+const navBtn: React.CSSProperties = {
+  width: 32, height: 32, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--card)',
+  cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center',
+};
+
+const iconBtnStyle: React.CSSProperties = {
+  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
+};

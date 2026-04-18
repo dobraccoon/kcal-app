@@ -1,0 +1,52 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kcal-postgres
+    environment:
+      POSTGRES_DB: kcal
+      POSTGRES_USER: kcal
+      POSTGRES_PASSWORD: kcal_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kcal -d kcal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: kcal-server
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/kcal
+      SPRING_DATASOURCE_USERNAME: kcal
+      SPRING_DATASOURCE_PASSWORD: kcal_secret
+      JWT_SECRET: change-me-in-production-use-at-least-256-bit-secret-key
+      JWT_EXPIRATION_MS: 86400000
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8080/api
+    container_name: kcal-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+
+volumes:
+  postgres_data:

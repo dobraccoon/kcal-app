@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getProducts, createProduct, updateProduct, deleteProduct } from '../api';
+import type { Product } from '../types';
+import Card from '../components/ui/Card';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Modal from '../components/ui/Modal';
+import { fmt } from '../utils/format';
+
+interface FormState { name: string; kcal: string; protein: string; fat: string; carbs: string; }
+const empty: FormState = { name: '', kcal: '', protein: '', fat: '', carbs: '' };
+
+export default function ProductsPage() {
+  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<'all' | 'catalog' | 'mine'>('all');
+  const [modal, setModal] = useState<Product | 'new' | null>(null);
+  const [form, setForm] = useState<FormState>(empty);
+  const qc = useQueryClient();
+
+  const { data: products = [] } = useQuery({
+    queryKey: ['products', search, tab],
+    queryFn: () => getProducts(search, tab === 'all' ? undefined : tab),
+  });
+
+  const createMut = useMutation({
+    mutationFn: () => createProduct({ name: form.name, kcal: +form.kcal, protein: +form.protein, fat: +form.fat, carbs: +form.carbs }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['products'] }); setModal(null); },
+  });
+
+  const updateMut = useMutation({
+    mutationFn: (id: number) => updateProduct(id, { name: form.name, kcal: +form.kcal, protein: +form.protein, fat: +form.fat, carbs: +form.carbs }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['products'] }); setModal(null); },
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: deleteProduct,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+
+  const openNew = () => { setForm(empty); setModal('new'); };
+  const openEdit = (p: Product) => {
+    setForm({ name: p.name, kcal: String(p.kcal), protein: String(p.protein), fat: String(p.fat), carbs: String(p.carbs) });
+    setModal(p);
+  };
+
+  const save = () => {
+    if (modal === 'new') createMut.mutate();
+    else if (modal && typeof modal === 'object') updateMut.mutate(modal.id);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Products</h1>
+        <Button onClick={openNew}>+ New product</Button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <Input placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {(['all', 'catalog', 'mine'] as const).map(t => (
+            <button key={t} onClick={() => setTab(t)} style={{
+              padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+              background: tab === t ? 'var(--brand-light)' : 'var(--bg)',
+              color: tab === t ? 'var(--brand)' : 'var(--text-sec)',
+            }}>
+              {t.charAt(0).toUpperCase() + t.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Card>
+        {products.length === 0 && (
+          <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-ter)' }}>
+            {search ? 'No products found' : 'No products yet'}
+          </div>
+        )}
+        {products.map((p, i) => (
+          <div key={p.id} style={{
+            display: 'flex', alignItems: 'center', gap: 12,
+            padding: '12px 16px',
+            borderBottom: i < products.length - 1 ? '1px solid var(--border)' : 'none',
+          }}>
+            <span style={{
+              fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, flexShrink: 0,
+              background: p.mine ? '#e8d4f8' : '#f3f4f6',
+              color: p.mine ? '#6d28d9' : 'var(--text-sec)',
+            }}>
+              {p.mine ? 'MINE' : 'CAT'}
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 500 }}>{p.name}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>
+                {fmt(p.kcal)} kcal · P {fmt(p.protein)}g · F {fmt(p.fat)}g · C {fmt(p.carbs)}g
+              </div>
+            </div>
+            {p.mine && (
+              <div style={{ display: 'flex', gap: 4 }}>
+                <button onClick={() => openEdit(p)} style={iconBtnStyle}>✏</button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(p.id); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </Card>
+
+      {modal && (
+        <Modal title={modal === 'new' ? 'New product' : 'Edit product'} onClose={() => setModal(null)} maxWidth={440}>
+          <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <Input label="Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <Input label="Calories (per 100g)" type="number" min={0} value={form.kcal} onChange={e => setForm(f => ({ ...f, kcal: e.target.value }))} />
+              <Input label="Protein (g)" type="number" min={0} value={form.protein} onChange={e => setForm(f => ({ ...f, protein: e.target.value }))} />
+              <Input label="Fat (g)" type="number" min={0} value={form.fat} onChange={e => setForm(f => ({ ...f, fat: e.target.value }))} />
+              <Input label="Carbs (g)" type="number" min={0} value={form.carbs} onChange={e => setForm(f => ({ ...f, carbs: e.target.value }))} />
+            </div>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
+              <Button onClick={save} disabled={!form.name || createMut.isPending || updateMut.isPending}>Save</Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+const iconBtnStyle: React.CSSProperties = {
+  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
+};
