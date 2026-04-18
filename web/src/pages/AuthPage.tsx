@@ -38,7 +38,7 @@ export default function AuthPage() {
     }}>
       <div style={{
         background: 'var(--card)', borderRadius: 16, padding: '40px 36px',
-        border: '1px solid var(--border)', boxShadow: 'var(--shadow)',
+        border: '1px solid var(--border)',
         width: '100%', maxWidth: 400,
         animation: 'slideUp 200ms ease',
       }}>

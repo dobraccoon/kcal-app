@@ -6,6 +6,7 @@ import Modal from './ui/Modal';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import { fmt } from '../utils/format';
+import { IconSearch, IconTrash } from './ui/Icons';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 
@@ -73,7 +74,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           <div style={{ flex: 1 }}>
             <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>Type</label>
             <select value={type} onChange={e => setType(e.target.value)} style={{
-              width: '100%', padding: '9px 12px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, background: 'var(--card)',
+              width: '100%', padding: '9px 12px', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14, background: 'var(--card)', color: 'var(--text)', fontFamily: 'inherit',
             }}>
               {MEAL_TYPES.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
             </select>
@@ -108,8 +109,8 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                 <span style={{ fontSize: 12, color: 'var(--text-sec)' }}>g</span>
               </div>
               <button onClick={() => setRows(r => r.filter((_, j) => j !== i))}
-                style={{ width: 28, height: 28, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--danger)', fontSize: 16 }}>
-                ×
+                style={{ width: 28, height: 28, border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <IconTrash color="var(--danger)" size={15} />
               </button>
             </div>
           ))}
@@ -117,12 +118,16 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
 
         {/* Search */}
         <div>
-          <Input
-            placeholder="Search products & dishes…"
-            value={search}
-            onChange={e => { setSearch(e.target.value); setShowSearch(true); }}
-            onFocus={() => setShowSearch(true)}
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+            <IconSearch color="var(--text-ter)" size={16} />
+            <input
+              placeholder="Search products & dishes…"
+              value={search}
+              onChange={e => { setSearch(e.target.value); setShowSearch(true); }}
+              onFocus={() => setShowSearch(true)}
+              style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
+            />
+          </div>
           {showSearch && (
             <div style={{
               border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 8px 8px',
@@ -136,8 +141,8 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                 }}>
                   <span style={{
                     fontSize: 11, fontWeight: 600, padding: '2px 6px', borderRadius: 4,
-                    background: item.kind === 'dish' ? '#e0f2fe' : (item.mine ? '#e8d4f8' : '#f3f4f6'),
-                    color: item.kind === 'dish' ? '#0369a1' : (item.mine ? '#6d28d9' : 'var(--text-sec)'),
+                    background: item.kind === 'dish' ? 'var(--brand-light)' : (item.mine ? '#EDE8F5' : 'var(--bg)'),
+                    color: item.kind === 'dish' ? 'var(--brand)' : (item.mine ? '#6B48A8' : 'var(--text-ter)'),
                   }}>
                     {item.kind === 'dish' ? 'DISH' : item.mine ? 'MINE' : 'CAT'}
                   </span>
@@ -165,7 +170,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
         {/* Totals */}
         {rows.length > 0 && (
           <div style={{
-            padding: '12px 14px', background: 'var(--bg)', borderRadius: 8,
+            padding: '12px 14px', background: 'var(--bg)', borderRadius: 10,
             display: 'flex', gap: 16, fontSize: 13,
           }}>
             <span><b>{fmt(totals.kcal)}</b> kcal</span>

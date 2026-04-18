@@ -66,7 +66,7 @@
 .navItem:hover { background: var(--bg); color: var(--text); }
 .navItem.active { background: var(--brand-light); color: var(--brand); font-weight: 600; }
 
-.navIcon { font-size: 16px; }
+.navIcon { display: flex; align-items: center; flex-shrink: 0; }
 
 .sidebarBottom {
   padding: 12px 10px 6px;

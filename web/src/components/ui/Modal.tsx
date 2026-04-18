@@ -1,4 +1,5 @@
 import { ReactNode, useEffect } from 'react';
+import { IconClose } from './Icons';
 
 interface Props {
   title: string;
@@ -27,8 +28,9 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
     >
       <div style={{
         background: 'var(--card)',
+        border: '1px solid var(--border)',
         borderRadius: 16,
-        boxShadow: '0 20px 60px rgba(0,0,0,0.2)',
+        boxShadow: '0 16px 48px rgba(0,0,0,0.12)',
         width: '100%',
         maxWidth,
         maxHeight: '90vh',
@@ -51,7 +53,7 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
               background: 'var(--bg)', cursor: 'pointer', fontSize: 18, color: 'var(--text-sec)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
-          >✕</button>
+          ><IconClose color="var(--text-sec)" size={16} /></button>
         </div>
         <div style={{ overflow: 'auto', flex: 1 }}>
           {children}

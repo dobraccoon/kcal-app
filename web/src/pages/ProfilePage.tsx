@@ -7,9 +7,10 @@ import Input from '../components/ui/Input';
 import { fmt } from '../utils/format';
 import { useAuth } from '../hooks/useAuth';
 import type { ImportResult } from '../types';
+import { IconDownload, IconUpload, IconCheck, IconUser } from '../components/ui/Icons';
 
 export default function ProfilePage() {
-  const { clearAuth } = useAuth();
+  const { clearAuth, user } = useAuth();
   const qc = useQueryClient();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
 
@@ -77,6 +78,20 @@ export default function ProfilePage() {
         <Button variant="secondary" onClick={clearAuth}>Sign out</Button>
       </div>
 
+      {/* Avatar */}
+      <Card style={{ padding: 20, display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div style={{
+          width: 52, height: 52, borderRadius: 26,
+          background: 'var(--brand-light)', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <IconUser color="var(--brand)" size={24} />
+        </div>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 15 }}>{user?.email}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-sec)' }}>KCal member</div>
+        </div>
+      </Card>
+
       {/* Calorie limit */}
       <Card style={{ padding: 20 }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Daily calorie limit</h3>
@@ -106,17 +121,19 @@ export default function ProfilePage() {
           <Input label="Carbs (g/kg)" type="number" min={0} step={0.1} value={form.carbsPerKg} onChange={e => setForm(f => ({ ...f, carbsPerKg: e.target.value }))} />
         </div>
         {goals && (
-          <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg)', borderRadius: 8, fontSize: 13, display: 'flex', gap: 16 }}>
-            <span>P <b>{fmt(goals.protein)}g</b></span>
-            <span>F <b>{fmt(goals.fat)}g</b></span>
-            <span>C <b>{fmt(goals.carbs)}g</b></span>
+          <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg)', borderRadius: 10, fontSize: 13, display: 'flex', gap: 16 }}>
+            <span style={{ color: 'var(--protein)' }}>P <b>{fmt(goals.protein)}g</b></span>
+            <span style={{ color: 'var(--fat)' }}>F <b>{fmt(goals.fat)}g</b></span>
+            <span style={{ color: 'var(--carbs)' }}>C <b>{fmt(goals.carbs)}g</b></span>
           </div>
         )}
       </Card>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => updateMut.mutate()} disabled={updateMut.isPending}>
-          {updateMut.isPending ? 'Saving…' : 'Save changes'}
+          {updateMut.isPending ? 'Saving…' : (
+            <><IconCheck color="#fff" size={16} /> Save changes</>
+          )}
         </Button>
       </div>
 
@@ -126,8 +143,12 @@ export default function ProfilePage() {
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <Input label="From" type="date" value={exportFrom} onChange={e => setExportFrom(e.target.value)} />
           <Input label="To" type="date" value={exportTo} onChange={e => setExportTo(e.target.value)} />
-          <Button variant="secondary" onClick={handleExport}>Download CSV</Button>
-          <Button variant="ghost" size="sm" onClick={() => { setExportFrom(''); setExportTo(''); }} style={{ alignSelf: 'flex-end', paddingBottom: 9 }}>All history</Button>
+          <Button variant="secondary" onClick={handleExport}>
+            <IconDownload color="var(--text)" size={16} /> Download CSV
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => { setExportFrom(''); setExportTo(''); }} style={{ alignSelf: 'flex-end', paddingBottom: 9 }}>
+            All history
+          </Button>
         </div>
       </Card>
 
@@ -137,18 +158,20 @@ export default function ProfilePage() {
         <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>Upload a CSV file in the same format as the export.</p>
         <label style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px',
-          border: '1px solid var(--border)', borderRadius: 8, cursor: 'pointer', fontSize: 14,
-          background: 'var(--bg)',
+          border: '1px dashed var(--border-strong)', borderRadius: 10, cursor: 'pointer', fontSize: 14,
+          background: 'var(--bg)', color: 'var(--text-sec)',
         }}>
-          📂 Select CSV file
+          <IconUpload color="var(--text-sec)" size={16} /> Select CSV file
           <input type="file" accept=".csv" onChange={handleImport} style={{ display: 'none' }} />
         </label>
         {importMut.isPending && <p style={{ marginTop: 12, fontSize: 13, color: 'var(--text-sec)' }}>Importing…</p>}
         {importResult && (
-          <div style={{ marginTop: 12, padding: '12px 14px', background: 'var(--bg)', borderRadius: 8, fontSize: 13 }}>
-            <div style={{ fontWeight: 700, marginBottom: 6 }}>Import complete</div>
+          <div style={{ marginTop: 12, padding: '12px 14px', background: 'var(--bg)', borderRadius: 10, fontSize: 13 }}>
+            <div style={{ fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <IconCheck color="var(--brand)" size={16} /> Import complete
+            </div>
             <div>Rows processed: <b>{importResult.rowsProcessed}</b></div>
-            <div>Imported: <b style={{ color: 'var(--carbs)' }}>{importResult.imported}</b></div>
+            <div>Imported: <b style={{ color: 'var(--brand)' }}>{importResult.imported}</b></div>
             <div>Skipped (duplicates): <b>{importResult.skipped}</b></div>
             {importResult.errors.length > 0 && (
               <div style={{ marginTop: 8 }}>

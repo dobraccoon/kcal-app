@@ -6,7 +6,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
+import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
+import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
 
 interface IngRow { productId: number; productName: string; grams: number; }
 
@@ -53,14 +55,29 @@ export default function DishesPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Dishes</h1>
-        <Button onClick={openNew}>+ New dish</Button>
+        <Button onClick={openNew}>
+          <IconPlus color="#fff" size={16} /> New dish
+        </Button>
       </div>
 
-      <Input placeholder="Search dishes…" value={search} onChange={e => setSearch(e.target.value)} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+        <IconSearch color="var(--text-ter)" size={16} />
+        <input
+          placeholder="Search dishes…"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
+        />
+      </div>
 
       {dishes.length === 0 && (
         <Card style={{ padding: 32, textAlign: 'center' }}>
-          <div style={{ fontSize: 36, opacity: 0.3, marginBottom: 8 }}>🍽</div>
+          <div style={{ display: 'flex', justifyContent: 'center', opacity: 0.3, marginBottom: 8 }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+              <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+              <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+            </svg>
+          </div>
           <div style={{ fontWeight: 600 }}>No dishes yet</div>
           <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4, marginBottom: 16 }}>Create a dish from multiple products</div>
           <Button size="sm" onClick={openNew}>Create dish</Button>
@@ -71,14 +88,23 @@ export default function DishesPage() {
         {dishes.map(dish => (
           <Card key={dish.id} style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
-              <div style={{ flex: 1 }}>
+              <ProdIcon name={dish.name} size={40} dish />
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 15 }}>{dish.name}</div>
-                <div style={{ fontSize: 12, color: 'var(--text-sec)', marginTop: 2 }}>
-                  {fmt(dish.kcalPer100)} kcal/100g · P {fmt(dish.proteinPer100)}g · F {fmt(dish.fatPer100)}g · C {fmt(dish.carbsPer100)}g · {fmt(dish.totalGrams)}g total
+                <div style={{ fontSize: 12, color: 'var(--text-sec)', marginTop: 2, display: 'flex', gap: 8 }}>
+                  <span>{fmt(dish.kcalPer100)} kcal/100g</span>
+                  <span style={{ color: 'var(--protein)' }}>P {fmt(dish.proteinPer100)}g</span>
+                  <span style={{ color: 'var(--fat)' }}>F {fmt(dish.fatPer100)}g</span>
+                  <span style={{ color: 'var(--carbs)' }}>C {fmt(dish.carbsPer100)}g</span>
+                  <span style={{ color: 'var(--text-ter)' }}>{fmt(dish.totalGrams)}g total</span>
                 </div>
               </div>
-              <button onClick={() => openEdit(dish)} style={iconBtnStyle}>✏</button>
-              <button onClick={() => { if (confirm('Delete dish?')) deleteMut.mutate(dish.id); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+              <button onClick={() => openEdit(dish)} style={iconBtnStyle}>
+                <IconEdit color="var(--text-ter)" size={16} />
+              </button>
+              <button onClick={() => { if (confirm('Delete dish?')) deleteMut.mutate(dish.id); }} style={iconBtnStyle}>
+                <IconTrash color="var(--danger)" size={16} />
+              </button>
             </div>
             <div style={{ padding: '10px 16px', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {dish.ingredients.map(ing => (
@@ -105,19 +131,29 @@ export default function DishesPage() {
                   <div style={{ flex: 1, fontSize: 14 }}>{ing.productName}</div>
                   <input type="number" min={1} value={ing.grams}
                     onChange={e => setIngredients(r => r.map((x, j) => j === i ? { ...x, grams: Number(e.target.value) } : x))}
-                    style={{ width: 70, padding: '6px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, textAlign: 'center' }}
+                    style={{ width: 70, padding: '6px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, textAlign: 'center', color: 'var(--text)', background: 'var(--card)', fontFamily: 'inherit' }}
                   />
                   <span style={{ fontSize: 12, color: 'var(--text-sec)' }}>g</span>
-                  <button onClick={() => setIngredients(r => r.filter((_, j) => j !== i))} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--danger)', fontSize: 16 }}>×</button>
+                  <button onClick={() => setIngredients(r => r.filter((_, j) => j !== i))} style={{ border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                    <IconTrash color="var(--danger)" size={16} />
+                  </button>
                 </div>
               ))}
 
               <div style={{ marginTop: 8, position: 'relative' }}>
-                <Input placeholder="Add ingredient…" value={ingSearch} onChange={e => setIngSearch(e.target.value)} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+                  <IconSearch color="var(--text-ter)" size={16} />
+                  <input
+                    placeholder="Add ingredient…"
+                    value={ingSearch}
+                    onChange={e => setIngSearch(e.target.value)}
+                    style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
+                  />
+                </div>
                 {ingSearch && (
                   <div style={{
                     position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10,
-                    border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 8px 8px',
+                    border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 10px 10px',
                     background: 'var(--card)', maxHeight: 180, overflow: 'auto',
                   }}>
                     {products.filter(p => p.name.toLowerCase().includes(ingSearch.toLowerCase())).slice(0, 15).map(p => (
@@ -147,5 +183,6 @@ export default function DishesPage() {
 }
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
+  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

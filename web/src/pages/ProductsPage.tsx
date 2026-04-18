@@ -6,7 +6,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
+import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
+import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
 
 interface FormState { name: string; kcal: string; protein: string; fat: string; carbs: string; }
 const empty: FormState = { name: '', kcal: '', protein: '', fat: '', carbs: '' };
@@ -53,12 +55,20 @@ export default function ProductsPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Products</h1>
-        <Button onClick={openNew}>+ New product</Button>
+        <Button onClick={openNew}>
+          <IconPlus color="#fff" size={16} /> New product
+        </Button>
       </div>
 
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 200 }}>
-          <Input placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)} />
+        <div style={{ flex: 1, minWidth: 200, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+          <IconSearch color="var(--text-ter)" size={16} />
+          <input
+            placeholder="Search products…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
+          />
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {(['all', 'catalog', 'mine'] as const).map(t => (
@@ -85,23 +95,31 @@ export default function ProductsPage() {
             padding: '12px 16px',
             borderBottom: i < products.length - 1 ? '1px solid var(--border)' : 'none',
           }}>
+            <ProdIcon name={p.name} size={36} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 500 }}>{p.name}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-sec)', display: 'flex', gap: 8, marginTop: 2 }}>
+                <span>{fmt(p.kcal)} kcal</span>
+                <span style={{ color: 'var(--protein)' }}>P {fmt(p.protein)}g</span>
+                <span style={{ color: 'var(--fat)' }}>F {fmt(p.fat)}g</span>
+                <span style={{ color: 'var(--carbs)' }}>C {fmt(p.carbs)}g</span>
+              </div>
+            </div>
             <span style={{
               fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 4, flexShrink: 0,
-              background: p.mine ? '#e8d4f8' : '#f3f4f6',
-              color: p.mine ? '#6d28d9' : 'var(--text-sec)',
+              background: p.mine ? 'var(--brand-light)' : 'var(--bg)',
+              color: p.mine ? 'var(--brand)' : 'var(--text-ter)',
             }}>
               {p.mine ? 'MINE' : 'CAT'}
             </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 500 }}>{p.name}</div>
-              <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>
-                {fmt(p.kcal)} kcal · P {fmt(p.protein)}g · F {fmt(p.fat)}g · C {fmt(p.carbs)}g
-              </div>
-            </div>
             {p.mine && (
               <div style={{ display: 'flex', gap: 4 }}>
-                <button onClick={() => openEdit(p)} style={iconBtnStyle}>✏</button>
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(p.id); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+                <button onClick={() => openEdit(p)} style={iconBtnStyle}>
+                  <IconEdit color="var(--text-ter)" size={16} />
+                </button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(p.id); }} style={iconBtnStyle}>
+                  <IconTrash color="var(--danger)" size={16} />
+                </button>
               </div>
             )}
           </div>
@@ -130,5 +148,6 @@ export default function ProductsPage() {
 }
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
+  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

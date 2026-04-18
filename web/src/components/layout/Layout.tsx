@@ -1,13 +1,14 @@
 import { Outlet, NavLink } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { IconHome, IconChart, IconApple, IconDish, IconUser } from '../ui/Icons';
 import styles from './Layout.module.css';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', icon: '⊞', end: true },
-  { to: '/stats', label: 'Statistics', icon: '📊' },
-  { to: '/products', label: 'Products', icon: '🥗' },
-  { to: '/dishes', label: 'Dishes', icon: '🍽' },
-  { to: '/profile', label: 'Profile', icon: '👤' },
+  { to: '/', label: 'Dashboard', Icon: IconHome, end: true },
+  { to: '/stats', label: 'Statistics', Icon: IconChart },
+  { to: '/products', label: 'Products', Icon: IconApple },
+  { to: '/dishes', label: 'Dishes', Icon: IconDish },
+  { to: '/profile', label: 'Profile', Icon: IconUser },
 ];
 
 export default function Layout() {
@@ -28,8 +29,14 @@ export default function Layout() {
               end={item.end}
               className={({ isActive }) => `${styles.navItem} ${isActive ? styles.active : ''}`}
             >
-              <span className={styles.navIcon}>{item.icon}</span>
-              {item.label}
+              {({ isActive }) => (
+                <>
+                  <span className={styles.navIcon}>
+                    <item.Icon color={isActive ? 'var(--brand)' : 'var(--text-ter)'} size={20} />
+                  </span>
+                  {item.label}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

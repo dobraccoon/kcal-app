@@ -7,7 +7,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import ProgressRing from '../components/ui/ProgressRing';
 import MacroBar from '../components/ui/MacroBar';
+import MealChip from '../components/ui/MealChip';
 import AddMealModal from '../components/AddMealModal';
+import { IconPlus, IconEdit, IconTrash, IconChevLeft, IconChevRight } from '../components/ui/Icons';
 
 export default function StatsPage() {
   const [date, setDate] = useState(today());
@@ -51,11 +53,17 @@ export default function StatsPage() {
             value={date}
             max={todayStr}
             onChange={e => setDate(e.target.value)}
-            style={{ padding: '7px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13 }}
+            style={{ padding: '7px 10px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 13, color: 'var(--text)', background: 'var(--card)' }}
           />
-          <button onClick={() => setDate(d => shiftDate(d, -1))} style={navBtn}>‹</button>
-          <button onClick={() => canGoForward && setDate(d => shiftDate(d, 1))} disabled={!canGoForward} style={{ ...navBtn, opacity: canGoForward ? 1 : 0.3 }}>›</button>
-          <Button size="sm" onClick={() => setAddModal({})}>+ Add</Button>
+          <button onClick={() => setDate(d => shiftDate(d, -1))} style={navBtn}>
+            <IconChevLeft color="var(--text-sec)" size={16} />
+          </button>
+          <button onClick={() => canGoForward && setDate(d => shiftDate(d, 1))} disabled={!canGoForward} style={{ ...navBtn, opacity: canGoForward ? 1 : 0.3 }}>
+            <IconChevRight color="var(--text-sec)" size={16} />
+          </button>
+          <Button size="sm" onClick={() => setAddModal({})}>
+            <IconPlus color="#fff" size={14} /> Add
+          </Button>
         </div>
       </div>
 
@@ -71,7 +79,11 @@ export default function StatsPage() {
 
       {meals.length === 0 ? (
         <Card style={{ padding: 32, textAlign: 'center' }}>
-          <div style={{ fontSize: 36, opacity: 0.3, marginBottom: 8 }}>📊</div>
+          <div style={{ display: 'flex', justifyContent: 'center', opacity: 0.3, marginBottom: 8 }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+            </svg>
+          </div>
           <div style={{ fontWeight: 600 }}>No meals logged for this day</div>
           <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4 }}>Add meals using the button above</div>
         </Card>
@@ -81,8 +93,8 @@ export default function StatsPage() {
           if (!typeMeals.length) return null;
           return (
             <Card key={type} style={{ overflow: 'hidden' }}>
-              <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', fontWeight: 700, fontSize: 14 }}>
-                {MEAL_LABELS[type]}
+              <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+                <MealChip type={type} size="sm" />
               </div>
               {typeMeals.map((meal, i) => (
                 <div key={meal.id} style={{
@@ -100,8 +112,12 @@ export default function StatsPage() {
                       <span style={{ color: 'var(--carbs)' }}>C {fmt(meal.totalCarbs)}g</span>
                     </div>
                   </div>
-                  <button onClick={() => setAddModal({ meal })} style={iconBtnStyle}>✏</button>
-                  <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(meal.id); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+                  <button onClick={() => setAddModal({ meal })} style={iconBtnStyle}>
+                    <IconEdit color="var(--text-ter)" size={16} />
+                  </button>
+                  <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(meal.id); }} style={iconBtnStyle}>
+                    <IconTrash color="var(--danger)" size={16} />
+                  </button>
                 </div>
               ))}
             </Card>
@@ -124,9 +140,10 @@ export default function StatsPage() {
 
 const navBtn: React.CSSProperties = {
   width: 32, height: 32, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--card)',
-  cursor: 'pointer', fontSize: 18, display: 'flex', alignItems: 'center', justifyContent: 'center',
+  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
 };
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 14,
+  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+  display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

@@ -7,7 +7,9 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import ProgressRing from '../components/ui/ProgressRing';
 import MacroBar from '../components/ui/MacroBar';
+import MealChip from '../components/ui/MealChip';
 import AddMealModal from '../components/AddMealModal';
+import { IconPlus, IconEdit, IconTrash } from '../components/ui/Icons';
 
 export default function DashboardPage() {
   const [date] = useState(today());
@@ -41,7 +43,9 @@ export default function DashboardPage() {
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>Overview</div>
           <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
         </div>
-        <Button onClick={() => setAddModal({})}>+ Add meal</Button>
+        <Button onClick={() => setAddModal({})}>
+          <IconPlus color="#fff" size={16} /> Add meal
+        </Button>
       </div>
 
       {/* Calorie card */}
@@ -79,7 +83,12 @@ export default function DashboardPage() {
         </div>
         {meals.length === 0 && (
           <Card style={{ padding: 32, textAlign: 'center' }}>
-            <div style={{ fontSize: 36, marginBottom: 8, opacity: 0.3 }}>🍽</div>
+            <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'center', opacity: 0.3 }}>
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
+                <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+                <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+              </svg>
+            </div>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>No meals logged today</div>
             <div style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 16 }}>Tap + to add your first meal</div>
             <Button size="sm" onClick={() => setAddModal({})}>Add meal</Button>
@@ -138,12 +147,12 @@ function MealGroup({ type, meals, onEdit, onDelete, onAdd }: {
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '12px 16px', borderBottom: '1px solid var(--border)',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontWeight: 700, fontSize: 14 }}>{MEAL_LABELS[type]}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <MealChip type={type} size="sm" />
           <span style={{ fontSize: 12, color: 'var(--text-ter)' }}>{fmt(typeKcal)} kcal</span>
         </div>
-        <button onClick={onAdd} style={{ background: 'none', border: 'none', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-          + Add
+        <button onClick={onAdd} style={{ background: 'none', border: 'none', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
+          <IconPlus color="var(--brand)" size={14} /> Add
         </button>
       </div>
       {meals.map((meal, i) => (
@@ -174,8 +183,12 @@ function MealRow({ meal, isLast, onEdit, onDelete }: { meal: Meal; isLast: boole
         </div>
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
-        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} style={{ ...iconBtnStyle, color: 'var(--text-sec)' }}>✏</button>
-        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={{ ...iconBtnStyle, color: 'var(--danger)' }}>🗑</button>
+        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} style={iconBtnStyle}>
+          <IconEdit color="var(--text-ter)" size={16} />
+        </button>
+        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={iconBtnStyle}>
+          <IconTrash color="var(--danger)" size={16} />
+        </button>
       </div>
     </div>
   );
@@ -183,5 +196,5 @@ function MealRow({ meal, isLast, onEdit, onDelete }: { meal: Meal; isLast: boole
 
 const iconBtnStyle: React.CSSProperties = {
   width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent',
-  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14,
+  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
 };
