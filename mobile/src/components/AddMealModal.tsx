@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import {
   Modal, View, Text, TextInput, TouchableOpacity,
-  ScrollView, StyleSheet, FlatList, KeyboardAvoidingView, Platform,
+  ScrollView, StyleSheet, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { getProducts, getDishes, createMeal, updateMeal } from '../api';
 import type { Meal, SearchItem } from '../types';
-import { fmt, COLORS, MEAL_LABELS } from '../utils/format';
+import { fmt, COLORS } from '../utils/format';
+import { IconSearch, IconTrash } from './Icons';
+import ProdIcon from './ProdIcon';
+import MealChip from './MealChip';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 
@@ -67,8 +70,10 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           {/* Type selector */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
             {MEAL_TYPES.map(t => (
-              <TouchableOpacity key={t} onPress={() => setType(t)} style={[s.typeChip, type === t && s.typeChipActive]}>
-                <Text style={[s.typeChipText, type === t && s.typeChipTextActive]}>{MEAL_LABELS[t]}</Text>
+              <TouchableOpacity key={t} onPress={() => setType(t)}
+                style={[s.typeChip, type === t && { borderColor: COLORS.brand }]}
+              >
+                <MealChip type={t} size="sm" />
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -76,6 +81,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           {/* Rows */}
           {rows.map((row, i) => (
             <View key={row.key} style={s.rowItem}>
+              <ProdIcon name={row.item.name} size={32} dish={row.item.kind === 'dish'} />
               <View style={{ flex: 1 }}>
                 <Text style={s.rowName}>{row.item.name}</Text>
                 <Text style={s.rowMacro}>{fmt(row.item.kcalPer100 * row.grams / 100)} kcal</Text>
@@ -87,29 +93,28 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                 onChangeText={v => setRows(r => r.map((x, j) => j === i ? { ...x, grams: Number(v) || 0 } : x))}
               />
               <Text style={s.gLabel}>g</Text>
-              <TouchableOpacity onPress={() => setRows(r => r.filter((_, j) => j !== i))}>
-                <Text style={s.removeBtn}>×</Text>
+              <TouchableOpacity style={s.removeBtn} onPress={() => setRows(r => r.filter((_, j) => j !== i))}>
+                <IconTrash color={COLORS.danger} size={16} />
               </TouchableOpacity>
             </View>
           ))}
 
           {/* Search */}
-          <TextInput
-            style={s.searchInput}
-            placeholder="Search products & dishes…"
-            placeholderTextColor={COLORS.textTer}
-            value={search}
-            onChangeText={setSearch}
-          />
+          <View style={s.searchBar}>
+            <IconSearch color={COLORS.textTer} size={16} />
+            <TextInput
+              style={s.searchInput}
+              placeholder="Search products & dishes…"
+              placeholderTextColor={COLORS.textTer}
+              value={search}
+              onChangeText={setSearch}
+            />
+          </View>
           {searchItems.slice(0, 20).map(item => (
             <TouchableOpacity key={`${item.kind}-${item.id}`} style={s.searchItem}
               onPress={() => { setRows(r => [...r, { key: `${item.kind}-${item.id}-${Date.now()}`, item, grams: 100 }]); setSearch(''); }}
             >
-              <View style={[s.kindBadge, { backgroundColor: item.kind === 'dish' ? '#e0f2fe' : '#f3f4f6' }]}>
-                <Text style={[s.kindText, { color: item.kind === 'dish' ? '#0369a1' : COLORS.textSec }]}>
-                  {item.kind === 'dish' ? 'D' : 'P'}
-                </Text>
-              </View>
+              <ProdIcon name={item.name} size={32} dish={item.kind === 'dish'} />
               <View style={{ flex: 1 }}>
                 <Text style={s.searchItemName}>{item.name}</Text>
                 <Text style={s.searchItemMacro}>{fmt(item.kcalPer100)} kcal/100g</Text>
@@ -138,20 +143,20 @@ const s = StyleSheet.create({
   title: { fontSize: 17, fontWeight: '700' },
   saveBtn: { fontSize: 16, fontWeight: '700', color: COLORS.brand },
   body: { padding: 16, gap: 8 },
-  typeChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, marginRight: 8, backgroundColor: COLORS.card },
-  typeChipActive: { backgroundColor: COLORS.brandLight, borderColor: COLORS.brand },
-  typeChipText: { fontSize: 14, fontWeight: '600', color: COLORS.textSec },
-  typeChipTextActive: { color: COLORS.brand },
+  typeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, marginRight: 8, backgroundColor: COLORS.card },
   rowItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   rowName: { fontSize: 14, fontWeight: '500', color: COLORS.text },
   rowMacro: { fontSize: 12, color: COLORS.textSec },
-  gramsInput: { width: 60, borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 6, textAlign: 'center', fontSize: 14 },
+  gramsInput: { width: 60, borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 6, textAlign: 'center', fontSize: 14, color: COLORS.text },
   gLabel: { fontSize: 13, color: COLORS.textSec },
-  removeBtn: { fontSize: 22, color: COLORS.danger, padding: 4 },
-  searchInput: { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 12, fontSize: 15, color: COLORS.text, marginTop: 8 },
+  removeBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  searchBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8,
+    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    borderRadius: 12, paddingHorizontal: 12, height: 44,
+  },
+  searchInput: { flex: 1, fontSize: 15, color: COLORS.text },
   searchItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  kindBadge: { width: 28, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  kindText: { fontSize: 12, fontWeight: '700' },
   searchItemName: { fontSize: 14, color: COLORS.text },
   searchItemMacro: { fontSize: 12, color: COLORS.textSec },
   totals: { flexDirection: 'row', gap: 16, padding: 12, backgroundColor: COLORS.bg, borderRadius: 10, marginTop: 8 },

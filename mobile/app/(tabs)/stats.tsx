@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getMeals, getProfile, deleteMeal } from '../../src/api';
-import { today, shiftDate, dateLabel, fmt, MEAL_LABELS, COLORS } from '../../src/utils/format';
+import { today, shiftDate, dateLabel, fmt, COLORS } from '../../src/utils/format';
 import type { Meal } from '../../src/types';
 import ProgressRing from '../../src/components/ProgressRing';
 import MacroBar from '../../src/components/MacroBar';
+import MealChip from '../../src/components/MealChip';
 import AddMealModal from '../../src/components/AddMealModal';
+import { IconChevLeft, IconChevRight, IconPlus, IconTrash } from '../../src/components/Icons';
 
 export default function StatsScreen() {
   const [date, setDate] = useState(today());
@@ -37,16 +39,20 @@ export default function StatsScreen() {
         {/* Date navigation */}
         <View style={s.dateNav}>
           <TouchableOpacity style={s.navBtn} onPress={() => setDate(d => shiftDate(d, -1))}>
-            <Text style={s.navBtnText}>‹</Text>
+            <IconChevLeft color={COLORS.textSec} size={18} />
           </TouchableOpacity>
           <View style={{ flex: 1, alignItems: 'center' }}>
-            <Text style={s.dateLabel}>{dateLabel(date)}</Text>
+            <Text style={s.dateText}>{dateLabel(date)}</Text>
           </View>
-          <TouchableOpacity style={[s.navBtn, !canNext && { opacity: 0.3 }]}
-            onPress={() => canNext && setDate(d => shiftDate(d, 1))} disabled={!canNext}>
-            <Text style={s.navBtnText}>›</Text>
+          <TouchableOpacity
+            style={[s.navBtn, !canNext && { opacity: 0.3 }]}
+            onPress={() => canNext && setDate(d => shiftDate(d, 1))}
+            disabled={!canNext}
+          >
+            <IconChevRight color={COLORS.textSec} size={18} />
           </TouchableOpacity>
         </View>
+
         {date !== todayStr && (
           <TouchableOpacity style={s.todayBtn} onPress={() => setDate(todayStr)}>
             <Text style={s.todayBtnText}>Today</Text>
@@ -55,20 +61,24 @@ export default function StatsScreen() {
 
         {/* Summary card */}
         <View style={s.card}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <ProgressRing value={totals.kcal} max={limit || 2000} size={100} stroke={9}
-              over={over} label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : 'kcal'} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>
+            <ProgressRing
+              value={totals.kcal} max={limit || 2000}
+              size={100} stroke={9} over={over}
+              label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : 'kcal'}
+            />
             <View style={{ flex: 1 }}>
               <MacroBar label="Protein" value={totals.protein} goal={profile?.proteinGoal} color={COLORS.protein} />
-              <MacroBar label="Fat" value={totals.fat} goal={profile?.fatGoal} color={COLORS.fat} />
-              <MacroBar label="Carbs" value={totals.carbs} goal={profile?.carbsGoal} color={COLORS.carbs} />
+              <MacroBar label="Fat"     value={totals.fat}     goal={profile?.fatGoal}     color={COLORS.fat} />
+              <MacroBar label="Carbs"   value={totals.carbs}   goal={profile?.carbsGoal}   color={COLORS.carbs} />
             </View>
           </View>
         </View>
 
         {/* Add button */}
         <TouchableOpacity style={s.addBtn} onPress={() => setAddModal({})}>
-          <Text style={s.addBtnText}>+ Add meal</Text>
+          <IconPlus color={COLORS.brand} size={16} />
+          <Text style={s.addBtnText}>Add meal</Text>
         </TouchableOpacity>
 
         {/* Meals */}
@@ -82,26 +92,33 @@ export default function StatsScreen() {
             if (!typeMeals.length) return null;
             return (
               <View key={type} style={s.card}>
-                <Text style={s.mealType}>{MEAL_LABELS[type]}</Text>
+                <View style={s.mealTypeHeader}>
+                  <MealChip type={type} size="sm" />
+                </View>
                 {typeMeals.map((meal, i) => (
-                  <TouchableOpacity key={meal.id} onPress={() => setAddModal({ meal })}
-                    style={[s.mealRow, i < typeMeals.length - 1 && { borderBottomWidth: 1, borderBottomColor: COLORS.border }]}>
+                  <TouchableOpacity
+                    key={meal.id} onPress={() => setAddModal({ meal })}
+                    style={[s.mealRow, i < typeMeals.length - 1 && { borderBottomWidth: 1, borderBottomColor: COLORS.border }]}
+                  >
                     <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={{ fontSize: 14 }}>
+                      <Text numberOfLines={1} style={{ fontSize: 14, color: COLORS.text }}>
                         {meal.items.map(it => `${it.name} ${it.grams}g`).join(' · ')}
                       </Text>
                       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                        <Text style={{ fontSize: 12, fontWeight: '700' }}>{fmt(meal.totalKcal)} kcal</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{fmt(meal.totalKcal)} kcal</Text>
                         <Text style={{ fontSize: 12, color: COLORS.protein }}>P {fmt(meal.totalProtein)}g</Text>
                         <Text style={{ fontSize: 12, color: COLORS.fat }}>F {fmt(meal.totalFat)}g</Text>
                         <Text style={{ fontSize: 12, color: COLORS.carbs }}>C {fmt(meal.totalCarbs)}g</Text>
                       </View>
                     </View>
-                    <TouchableOpacity onPress={() => Alert.alert('Delete?', '', [
-                      { text: 'Cancel', style: 'cancel' },
-                      { text: 'Delete', style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
-                    ])}>
-                      <Text style={{ fontSize: 18, color: COLORS.danger }}>🗑</Text>
+                    <TouchableOpacity
+                      style={s.iconBtn}
+                      onPress={() => Alert.alert('Delete?', '', [
+                        { text: 'Cancel', style: 'cancel' },
+                        { text: 'Delete', style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
+                      ])}
+                    >
+                      <IconTrash color={COLORS.danger} size={17} />
                     </TouchableOpacity>
                   </TouchableOpacity>
                 ))}
@@ -126,15 +143,29 @@ export default function StatsScreen() {
 
 const s = StyleSheet.create({
   scroll: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, padding: 16 },
-  dateNav: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
-  navBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center' },
-  navBtnText: { fontSize: 20, color: COLORS.text },
-  dateLabel: { fontSize: 18, fontWeight: '700' },
-  todayBtn: { alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: COLORS.brand, marginBottom: 8 },
+  card: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  dateNav: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+  navBtn: {
+    width: 36, height: 36, borderRadius: 10,
+    borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center',
+  },
+  dateText: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  todayBtn: {
+    alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 6,
+    borderRadius: 999, borderWidth: 1, borderColor: COLORS.brand, marginBottom: 4,
+  },
   todayBtnText: { fontSize: 13, color: COLORS.brand, fontWeight: '600' },
-  addBtn: { backgroundColor: COLORS.brandLight, borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  addBtn: {
+    backgroundColor: COLORS.brandLight, borderRadius: 12,
+    paddingVertical: 12, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 6,
+  },
   addBtnText: { color: COLORS.brand, fontWeight: '700', fontSize: 15 },
-  mealType: { fontSize: 14, fontWeight: '700', marginBottom: 8 },
-  mealRow: { paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mealTypeHeader: {
+    paddingHorizontal: 14, paddingVertical: 10,
+    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+  },
+  mealRow: { paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 });
