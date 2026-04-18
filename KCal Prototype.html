@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KCal — Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+  body { background: #EDEAE2; min-height: 100vh; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 4px; }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #2F7D5C; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="browser-window.jsx"></script>
+<script type="text/babel" src="data.jsx"></script>
+<script type="text/babel" src="ui.jsx"></script>
+<script type="text/babel" src="store.jsx"></script>
+<script type="text/babel" src="screens-dashboard.jsx"></script>
+<script type="text/babel" src="screens-addmeal.jsx"></script>
+<script type="text/babel" src="screens-other.jsx"></script>
+<script type="text/babel" src="app.jsx"></script>
+
+<script type="text/babel" data-presets="react">
+
+const TWEAKS = /*EDITMODE-BEGIN*/{
+  "language": "en",
+  "darkMode": false,
+  "layout": "side-by-side"
+}/*EDITMODE-END*/;
+
+// One shared store — so actions in mobile reflect in web and vice versa
+const sharedStore = createStore();
+
+function Root() {
+  const [lang, setLang] = React.useState(TWEAKS.language);
+  const [darkMode, setDarkMode] = React.useState(TWEAKS.darkMode);
+  const [layout, setLayout] = React.useState(TWEAKS.layout);
+  const [tweaksOpen, setTweaksOpen] = React.useState(false);
+  const [scale, setScale] = React.useState(1);
+
+  const stageRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const fit = () => {
+      if (!stageRef.current) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // design size
+      const designW = layout === 'web-only' ? 1280 : layout === 'mobile-only' ? 500 : 1680;
+      const designH = 980;
+      const s = Math.min(w / designW, h / designH, 1);
+      setScale(s);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [layout]);
+
+  // Tweaks postMessage protocol
+  React.useEffect(() => {
+    const onMsg = (e) => {
+      if (!e.data) return;
+      if (e.data.type === '__activate_edit_mode') setTweaksOpen(true);
+      if (e.data.type === '__deactivate_edit_mode') setTweaksOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const persist = (patch) => {
+    window.parent.postMessage({ type: '__edit_mode_set_keys', edits: patch }, '*');
+  };
+
+  const showMobile = layout !== 'web-only';
+  const showWeb = layout !== 'mobile-only';
+
+  return (
+    <div style={{
+      width: '100vw', height: '100vh', overflow: 'hidden',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: darkMode ? '#0D0D0A' : '#EDEAE2',
+      transition: 'background 200ms',
+    }}>
+      <div ref={stageRef} style={{
+        transform: `scale(${scale})`,
+        transformOrigin: 'center center',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 56,
+      }}>
+        {showWeb && (
+          <div>
+            <ChromeWindow
+              tabs={[{ title: 'KCal — Dashboard' }, { title: 'Gmail' }]}
+              activeIndex={0}
+              url="https://kcal.app/dashboard"
+              width={1100} height={740}>
+              <App mode="web" store={sharedStore} lang={lang} setLang={setLang}
+                darkMode={darkMode} setDarkMode={setDarkMode}/>
+            </ChromeWindow>
+            <div style={{
+              marginTop: 16, textAlign: 'center', fontSize: 12,
+              color: darkMode ? '#888' : '#8A8680', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 600,
+            }}>Web app</div>
+          </div>
+        )}
+        {showMobile && (
+          <div>
+            <IOSDevice width={402} height={874} dark={darkMode}>
+              <App mode="mobile" store={sharedStore} lang={lang} setLang={setLang}
+                darkMode={darkMode} setDarkMode={setDarkMode}/>
+            </IOSDevice>
+            <div style={{
+              marginTop: 16, textAlign: 'center', fontSize: 12,
+              color: darkMode ? '#888' : '#8A8680', letterSpacing: 1.2, textTransform: 'uppercase', fontWeight: 600,
+            }}>Mobile app</div>
+          </div>
+        )}
+      </div>
+
+      {/* Tweaks panel */}
+      {tweaksOpen && (
+        <div style={{
+          position: 'fixed', bottom: 20, right: 20, zIndex: 1000,
+          background: '#fff', border: '1px solid #D8D4CC', borderRadius: 14,
+          padding: 16, width: 260, boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+          fontFamily: '-apple-system, system-ui', fontSize: 13,
+        }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#6B6862', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 12 }}>Tweaks</div>
+
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: '#6B6862', marginBottom: 4 }}>Language</div>
+            <div style={{ display: 'flex', gap: 4, background: '#F5F3EE', padding: 3, borderRadius: 8 }}>
+              {['en', 'ru'].map(l => (
+                <button key={l} onClick={() => { setLang(l); persist({ language: l }); }} style={{
+                  flex: 1, padding: '6px 0', border: 'none', borderRadius: 6, cursor: 'pointer',
+                  background: lang === l ? '#fff' : 'transparent',
+                  fontWeight: lang === l ? 700 : 500, fontFamily: 'inherit', fontSize: 12,
+                  boxShadow: lang === l ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                }}>{l === 'en' ? 'English' : 'Русский'}</button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: '#6B6862', marginBottom: 4 }}>Layout</div>
+            <div style={{ display: 'flex', gap: 4, background: '#F5F3EE', padding: 3, borderRadius: 8 }}>
+              {[
+                { id: 'side-by-side', label: 'Both' },
+                { id: 'mobile-only', label: 'Mobile' },
+                { id: 'web-only', label: 'Web' },
+              ].map(o => (
+                <button key={o.id} onClick={() => { setLayout(o.id); persist({ layout: o.id }); }} style={{
+                  flex: 1, padding: '6px 0', border: 'none', borderRadius: 6, cursor: 'pointer',
+                  background: layout === o.id ? '#fff' : 'transparent',
+                  fontWeight: layout === o.id ? 700 : 500, fontFamily: 'inherit', fontSize: 12,
+                  boxShadow: layout === o.id ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                }}>{o.label}</button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <div style={{ fontSize: 11, color: '#6B6862', marginBottom: 4 }}>Theme</div>
+            <div style={{ display: 'flex', gap: 4, background: '#F5F3EE', padding: 3, borderRadius: 8 }}>
+              {[{ id: false, label: 'Light' }, { id: true, label: 'Dark' }].map(o => (
+                <button key={String(o.id)} onClick={() => { setDarkMode(o.id); persist({ darkMode: o.id }); }} style={{
+                  flex: 1, padding: '6px 0', border: 'none', borderRadius: 6, cursor: 'pointer',
+                  background: darkMode === o.id ? '#fff' : 'transparent',
+                  fontWeight: darkMode === o.id ? 700 : 500, fontFamily: 'inherit', fontSize: 12,
+                  boxShadow: darkMode === o.id ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                }}>{o.label}</button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+</script>
+</body>
+</html>
