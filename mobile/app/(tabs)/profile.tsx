@@ -5,12 +5,17 @@ import { useTranslation } from 'react-i18next';
 import * as SecureStore from 'expo-secure-store';
 import { getProfile, updateProfile } from '../../src/api';
 import { clearAuth } from '../../src/store/auth';
+import { useTheme, type ThemeMode } from '../../src/store/theme';
 import { useRouter } from 'expo-router';
-import { fmt, COLORS } from '../../src/utils/format';
+import { fmt } from '../../src/utils/format';
+import { useColors, type Colors } from '../../src/hooks/useColors';
 import { IconUser } from '../../src/components/Icons';
 
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation();
+  const c = useColors();
+  const s = makeStyles(c);
+  const { mode: themeMode, setTheme } = useTheme();
   const qc = useQueryClient();
   const router = useRouter();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
@@ -67,11 +72,11 @@ export default function ProfileScreen() {
   const carbsGoal = bodyWeight && carbsPerKg ? Number(bodyWeight) * Number(carbsPerKg) : null;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: COLORS.bg }} contentContainerStyle={s.scroll}>
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.scroll}>
       {/* User avatar */}
       <View style={{ alignItems: 'center', paddingVertical: 8 }}>
         <View style={s.avatar}>
-          <IconUser color={COLORS.brand} size={32} />
+          <IconUser color={c.brand} size={32} />
         </View>
         <Text style={s.email}>{profile?.email}</Text>
       </View>
@@ -81,8 +86,24 @@ export default function ProfileScreen() {
         <Text style={s.cardTitle}>{t('profile.language')}</Text>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[{ code: 'en', label: t('profile.languageEn') }, { code: 'ru', label: t('profile.languageRu') }].map(l => (
-            <TouchableOpacity key={l.code} onPress={() => changeLanguage(l.code)} style={[s.langBtn, language === l.code && s.langBtnActive]}>
-              <Text style={[s.langText, language === l.code && s.langTextActive]}>{l.label}</Text>
+            <TouchableOpacity key={l.code} onPress={() => changeLanguage(l.code)} style={[s.toggleBtn, language === l.code && s.toggleBtnActive]}>
+              <Text style={[s.toggleText, language === l.code && s.toggleTextActive]}>{l.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* Theme */}
+      <View style={s.card}>
+        <Text style={s.cardTitle}>{t('profile.theme')}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {([
+            { value: 'light' as ThemeMode, label: t('profile.themeLight') },
+            { value: 'dark' as ThemeMode, label: t('profile.themeDark') },
+            { value: 'system' as ThemeMode, label: t('profile.themeSystem') },
+          ]).map(opt => (
+            <TouchableOpacity key={opt.value} onPress={() => setTheme(opt.value)} style={[s.toggleBtn, themeMode === opt.value && s.toggleBtnActive]}>
+              <Text style={[s.toggleText, themeMode === opt.value && s.toggleTextActive]}>{opt.label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -93,12 +114,12 @@ export default function ProfileScreen() {
         <Text style={s.cardTitle}>{t('profile.dailyCalorieLimit')}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TextInput style={[s.input, { flex: 1 }]} keyboardType="numeric"
-            placeholder={t('profile.notSet')} placeholderTextColor={COLORS.textTer}
+            placeholder={t('profile.notSet')} placeholderTextColor={c.textTer}
             value={calorieLimit} onChangeText={setCalorieLimit} />
-          <Text style={{ color: COLORS.textSec, fontSize: 14 }}>{t('common.kcal')}</Text>
+          <Text style={{ color: c.textSec, fontSize: 14 }}>{t('common.kcal')}</Text>
           {calorieLimit ? (
             <TouchableOpacity onPress={() => setCalorieLimit('')}>
-              <Text style={{ color: COLORS.danger, fontSize: 13 }}>{t('common.clear')}</Text>
+              <Text style={{ color: c.danger, fontSize: 13 }}>{t('common.clear')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -109,7 +130,7 @@ export default function ProfileScreen() {
         <Text style={s.cardTitle}>{t('profile.macroGoals')}</Text>
         <Text style={s.cardSub}>{t('profile.macroGoalsHint')}</Text>
         <TextInput style={s.input} keyboardType="numeric" placeholder={t('profile.bodyWeight')}
-          placeholderTextColor={COLORS.textTer} value={bodyWeight} onChangeText={setBodyWeight} />
+          placeholderTextColor={c.textTer} value={bodyWeight} onChangeText={setBodyWeight} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={s.inputLabel}>{t('profile.proteinPerKg')}</Text>
@@ -126,9 +147,9 @@ export default function ProfileScreen() {
         </View>
         {proteinGoal && (
           <View style={s.goalsRow}>
-            <Text style={[s.goalItem, { color: COLORS.protein }]}>P <Text style={{ fontWeight: '700' }}>{fmt(proteinGoal)}g</Text></Text>
-            <Text style={[s.goalItem, { color: COLORS.fat }]}>F <Text style={{ fontWeight: '700' }}>{fmt(fatGoal || 0)}g</Text></Text>
-            <Text style={[s.goalItem, { color: COLORS.carbs }]}>C <Text style={{ fontWeight: '700' }}>{fmt(carbsGoal || 0)}g</Text></Text>
+            <Text style={[s.goalItem, { color: c.protein }]}>P <Text style={{ fontWeight: '700' }}>{fmt(proteinGoal)}g</Text></Text>
+            <Text style={[s.goalItem, { color: c.fat }]}>F <Text style={{ fontWeight: '700' }}>{fmt(fatGoal || 0)}g</Text></Text>
+            <Text style={[s.goalItem, { color: c.carbs }]}>C <Text style={{ fontWeight: '700' }}>{fmt(carbsGoal || 0)}g</Text></Text>
           </View>
         )}
       </View>
@@ -144,30 +165,30 @@ export default function ProfileScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (c: Colors) => StyleSheet.create({
   scroll: { padding: 16, gap: 14, paddingBottom: 40 },
   avatar: {
     width: 72, height: 72, borderRadius: 36,
-    backgroundColor: COLORS.brandLight, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: c.brandLight, alignItems: 'center', justifyContent: 'center',
     marginBottom: 10,
   },
-  email: { fontSize: 14, color: COLORS.textSec, marginBottom: 4 },
-  card: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, padding: 16, gap: 10 },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
-  cardSub: { fontSize: 13, color: COLORS.textSec, marginTop: -4 },
-  input: { backgroundColor: COLORS.bg, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 12, fontSize: 15, color: COLORS.text },
-  inputLabel: { fontSize: 12, color: COLORS.textSec, marginBottom: 4, fontWeight: '600' },
-  langBtn: {
+  email: { fontSize: 14, color: c.textSec, marginBottom: 4 },
+  card: { backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.border, padding: 16, gap: 10 },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: c.text },
+  cardSub: { fontSize: 13, color: c.textSec, marginTop: -4 },
+  input: { backgroundColor: c.bg, borderWidth: 1, borderColor: c.border, borderRadius: 10, padding: 12, fontSize: 15, color: c.text },
+  inputLabel: { fontSize: 12, color: c.textSec, marginBottom: 4, fontWeight: '600' },
+  toggleBtn: {
     paddingHorizontal: 18, paddingVertical: 8, borderRadius: 8,
-    borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card,
+    borderWidth: 1, borderColor: c.border, backgroundColor: c.card,
   },
-  langBtnActive: { backgroundColor: COLORS.brandLight, borderColor: COLORS.brand },
-  langText: { fontSize: 14, fontWeight: '600', color: COLORS.textSec },
-  langTextActive: { color: COLORS.brand },
-  goalsRow: { flexDirection: 'row', gap: 16, padding: 10, backgroundColor: COLORS.bg, borderRadius: 10 },
+  toggleBtnActive: { backgroundColor: c.brandLight, borderColor: c.brand },
+  toggleText: { fontSize: 14, fontWeight: '600', color: c.textSec },
+  toggleTextActive: { color: c.brand },
+  goalsRow: { flexDirection: 'row', gap: 16, padding: 10, backgroundColor: c.bg, borderRadius: 10 },
   goalItem: { fontSize: 13 },
-  saveBtn: { backgroundColor: COLORS.brand, borderRadius: 14, padding: 14, alignItems: 'center' },
+  saveBtn: { backgroundColor: c.brand, borderRadius: 14, padding: 14, alignItems: 'center' },
   saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  signOutBtn: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 14, padding: 14, alignItems: 'center' },
-  signOutText: { color: COLORS.textSec, fontWeight: '600', fontSize: 15 },
+  signOutBtn: { borderWidth: 1, borderColor: c.border, borderRadius: 14, padding: 14, alignItems: 'center' },
+  signOutText: { color: c.textSec, fontWeight: '600', fontSize: 15 },
 });

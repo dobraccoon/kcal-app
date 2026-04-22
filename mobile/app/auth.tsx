@@ -8,10 +8,12 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { login, register } from '../src/api';
 import { saveAuth } from '../src/store/auth';
-import { COLORS } from '../src/utils/format';
+import { useColors, type Colors } from '../src/hooks/useColors';
 
 export default function AuthScreen() {
   const { t } = useTranslation();
+  const c = useColors();
+  const s = makeStyles(c);
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -49,12 +51,12 @@ export default function AuthScreen() {
           ))}
         </View>
 
-        <TextInput style={s.input} placeholder={t('auth.email')} placeholderTextColor={COLORS.textTer}
+        <TextInput style={s.input} placeholder={t('auth.email')} placeholderTextColor={c.textTer}
           value={email} onChangeText={setEmail}
           keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
         />
         <TextInput style={s.input} placeholder={mode === 'register' ? t('auth.passwordHint') : t('auth.password')}
-          placeholderTextColor={COLORS.textTer}
+          placeholderTextColor={c.textTer}
           value={password} onChangeText={setPassword}
           secureTextEntry
         />
@@ -74,24 +76,24 @@ export default function AuthScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
+const makeStyles = (c: Colors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: c.bg },
   scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
   logoRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 40 },
-  logoIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: COLORS.brand, alignItems: 'center', justifyContent: 'center' },
+  logoIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' },
   logoLetter: { color: '#fff', fontSize: 24, fontWeight: '700' },
-  logoTitle: { fontSize: 24, fontWeight: '700', color: COLORS.text },
-  logoSub: { fontSize: 14, color: COLORS.textSec },
+  logoTitle: { fontSize: 24, fontWeight: '700', color: c.text },
+  logoSub: { fontSize: 14, color: c.textSec },
   tabs: { flexDirection: 'row', gap: 8, marginBottom: 20 },
-  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border },
-  tabActive: { backgroundColor: COLORS.brandLight, borderColor: COLORS.brand },
-  tabText: { fontSize: 15, fontWeight: '600', color: COLORS.textSec },
-  tabTextActive: { color: COLORS.brand },
+  tab: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', backgroundColor: c.card, borderWidth: 1, borderColor: c.border },
+  tabActive: { backgroundColor: c.brandLight, borderColor: c.brand },
+  tabText: { fontSize: 15, fontWeight: '600', color: c.textSec },
+  tabTextActive: { color: c.brand },
   input: {
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
-    borderRadius: 10, padding: 14, fontSize: 15, color: COLORS.text, marginBottom: 12,
+    backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
+    borderRadius: 10, padding: 14, fontSize: 15, color: c.text, marginBottom: 12,
   },
-  btn: { backgroundColor: COLORS.brand, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
+  btn: { backgroundColor: c.brand, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 8 },
   btnDisabled: { opacity: 0.6 },
   btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

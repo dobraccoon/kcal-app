@@ -40,3 +40,23 @@ export const COLORS = {
   fat: '#E8B23A',
   carbs: '#4A90C7',
 };
+
+export const DARK_COLORS: typeof COLORS = {
+  brand: '#3DA87A',
+  brandDark: '#2F7D5C',
+  brandLight: '#1A2F25',
+  accent: '#E8A04C',
+  bg: '#121212',
+  card: '#1E1E1E',
+  border: '#2E2E2E',
+  borderStrong: '#3A3A3A',
+  text: '#E8E6E0',
+  textSec: '#9A968D',
+  textTer: '#6B6862',
+  danger: '#E05A4E',
+  protein: '#E07A64',
+  fat: '#F0C44A',
+  carbs: '#5AA0D7',
+};
+
+export type Colors = typeof COLORS;

@@ -7,7 +7,8 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getProducts, getDishes, createMeal, updateMeal } from '../api';
 import type { Meal, SearchItem } from '../types';
-import { fmt, COLORS } from '../utils/format';
+import { fmt } from '../utils/format';
+import { useColors, type Colors } from '../hooks/useColors';
 import { IconSearch, IconTrash } from './Icons';
 import ProdIcon from './ProdIcon';
 import MealChip from './MealChip';
@@ -23,6 +24,8 @@ interface Props {
 
 export default function AddMealModal({ initialMeal, initialType, defaultDate, onClose, onSaved }: Props) {
   const { t } = useTranslation();
+  const c = useColors();
+  const s = makeStyles(c);
   const [type, setType] = useState(initialMeal?.type || initialType || 'breakfast');
   const [rows, setRows] = useState<ItemRow[]>(() =>
     initialMeal ? initialMeal.items.map(it => ({
@@ -58,7 +61,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={s.header}>
           <TouchableOpacity onPress={onClose}><Text style={s.cancel}>{t('common.cancel')}</Text></TouchableOpacity>
           <Text style={s.title}>{initialMeal ? t('meals.editMeal') : t('meals.newMeal')}</Text>
@@ -73,7 +76,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
             {MEAL_TYPES.map(mt => (
               <TouchableOpacity key={mt} onPress={() => setType(mt)}
-                style={[s.typeChip, type === mt && { borderColor: COLORS.brand }]}
+                style={[s.typeChip, type === mt && { borderColor: c.brand }]}
               >
                 <MealChip type={mt} size="sm" />
               </TouchableOpacity>
@@ -96,18 +99,18 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
               />
               <Text style={s.gLabel}>g</Text>
               <TouchableOpacity style={s.removeBtn} onPress={() => setRows(r => r.filter((_, j) => j !== i))}>
-                <IconTrash color={COLORS.danger} size={16} />
+                <IconTrash color={c.danger} size={16} />
               </TouchableOpacity>
             </View>
           ))}
 
           {/* Search */}
           <View style={s.searchBar}>
-            <IconSearch color={COLORS.textTer} size={16} />
+            <IconSearch color={c.textTer} size={16} />
             <TextInput
               style={s.searchInput}
               placeholder={t('meals.searchPlaceholder')}
-              placeholderTextColor={COLORS.textTer}
+              placeholderTextColor={c.textTer}
               value={search}
               onChangeText={setSearch}
             />
@@ -128,9 +131,9 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           {rows.length > 0 && (
             <View style={s.totals}>
               <Text style={s.totalText}>{fmt(totals.kcal)} {t('common.kcal')}</Text>
-              <Text style={[s.totalText, { color: COLORS.protein }]}>P {fmt(totals.protein)}g</Text>
-              <Text style={[s.totalText, { color: COLORS.fat }]}>F {fmt(totals.fat)}g</Text>
-              <Text style={[s.totalText, { color: COLORS.carbs }]}>C {fmt(totals.carbs)}g</Text>
+              <Text style={[s.totalText, { color: c.protein }]}>P {fmt(totals.protein)}g</Text>
+              <Text style={[s.totalText, { color: c.fat }]}>F {fmt(totals.fat)}g</Text>
+              <Text style={[s.totalText, { color: c.carbs }]}>C {fmt(totals.carbs)}g</Text>
             </View>
           )}
         </ScrollView>
@@ -139,28 +142,28 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
   );
 }
 
-const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border, backgroundColor: COLORS.card },
-  cancel: { fontSize: 16, color: COLORS.textSec },
-  title: { fontSize: 17, fontWeight: '700' },
-  saveBtn: { fontSize: 16, fontWeight: '700', color: COLORS.brand },
+const makeStyles = (c: Colors) => StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: c.border, backgroundColor: c.card },
+  cancel: { fontSize: 16, color: c.textSec },
+  title: { fontSize: 17, fontWeight: '700', color: c.text },
+  saveBtn: { fontSize: 16, fontWeight: '700', color: c.brand },
   body: { padding: 16, gap: 8 },
-  typeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, marginRight: 8, backgroundColor: COLORS.card },
-  rowItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  rowName: { fontSize: 14, fontWeight: '500', color: COLORS.text },
-  rowMacro: { fontSize: 12, color: COLORS.textSec },
-  gramsInput: { width: 60, borderWidth: 1, borderColor: COLORS.border, borderRadius: 8, padding: 6, textAlign: 'center', fontSize: 14, color: COLORS.text },
-  gLabel: { fontSize: 13, color: COLORS.textSec },
+  typeChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: c.border, marginRight: 8, backgroundColor: c.card },
+  rowItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border },
+  rowName: { fontSize: 14, fontWeight: '500', color: c.text },
+  rowMacro: { fontSize: 12, color: c.textSec },
+  gramsInput: { width: 60, borderWidth: 1, borderColor: c.border, borderRadius: 8, padding: 6, textAlign: 'center', fontSize: 14, color: c.text },
+  gLabel: { fontSize: 13, color: c.textSec },
   removeBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   searchBar: {
     flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8,
-    backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border,
+    backgroundColor: c.card, borderWidth: 1, borderColor: c.border,
     borderRadius: 12, paddingHorizontal: 12, height: 44,
   },
-  searchInput: { flex: 1, fontSize: 15, color: COLORS.text },
-  searchItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  searchItemName: { fontSize: 14, color: COLORS.text },
-  searchItemMacro: { fontSize: 12, color: COLORS.textSec },
-  totals: { flexDirection: 'row', gap: 16, padding: 12, backgroundColor: COLORS.bg, borderRadius: 10, marginTop: 8 },
-  totalText: { fontSize: 13, fontWeight: '700', color: COLORS.text },
+  searchInput: { flex: 1, fontSize: 15, color: c.text },
+  searchItem: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderBottomWidth: 1, borderBottomColor: c.border },
+  searchItemName: { fontSize: 14, color: c.text },
+  searchItemMacro: { fontSize: 12, color: c.textSec },
+  totals: { flexDirection: 'row', gap: 16, padding: 12, backgroundColor: c.bg, borderRadius: 10, marginTop: 8 },
+  totalText: { fontSize: 13, fontWeight: '700', color: c.text },
 });

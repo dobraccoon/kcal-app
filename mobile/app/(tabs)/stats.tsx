@@ -3,7 +3,8 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'rea
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../../src/api';
-import { today, shiftDate, dateLabel, fmt, COLORS } from '../../src/utils/format';
+import { today, shiftDate, dateLabel, fmt } from '../../src/utils/format';
+import { useColors, type Colors } from '../../src/hooks/useColors';
 import type { Meal } from '../../src/types';
 import ProgressRing from '../../src/components/ProgressRing';
 import MacroBar from '../../src/components/MacroBar';
@@ -13,6 +14,8 @@ import { IconChevLeft, IconChevRight, IconPlus, IconTrash } from '../../src/comp
 
 export default function StatsScreen() {
   const { t } = useTranslation();
+  const c = useColors();
+  const s = makeStyles(c);
   const [date, setDate] = useState(today());
   const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
   const qc = useQueryClient();
@@ -36,12 +39,12 @@ export default function StatsScreen() {
   const canNext = date < todayStr;
 
   return (
-    <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={s.scroll}>
         {/* Date navigation */}
         <View style={s.dateNav}>
           <TouchableOpacity style={s.navBtn} onPress={() => setDate(d => shiftDate(d, -1))}>
-            <IconChevLeft color={COLORS.textSec} size={18} />
+            <IconChevLeft color={c.textSec} size={18} />
           </TouchableOpacity>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={s.dateText}>{dateLabel(date)}</Text>
@@ -51,7 +54,7 @@ export default function StatsScreen() {
             onPress={() => canNext && setDate(d => shiftDate(d, 1))}
             disabled={!canNext}
           >
-            <IconChevRight color={COLORS.textSec} size={18} />
+            <IconChevRight color={c.textSec} size={18} />
           </TouchableOpacity>
         </View>
 
@@ -70,23 +73,23 @@ export default function StatsScreen() {
               label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')}
             />
             <View style={{ flex: 1 }}>
-              <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color={COLORS.protein} />
-              <MacroBar label={t('macros.fat')}     value={totals.fat}     goal={profile?.fatGoal}     color={COLORS.fat} />
-              <MacroBar label={t('macros.carbs')}   value={totals.carbs}   goal={profile?.carbsGoal}   color={COLORS.carbs} />
+              <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color={c.protein} />
+              <MacroBar label={t('macros.fat')}     value={totals.fat}     goal={profile?.fatGoal}     color={c.fat} />
+              <MacroBar label={t('macros.carbs')}   value={totals.carbs}   goal={profile?.carbsGoal}   color={c.carbs} />
             </View>
           </View>
         </View>
 
         {/* Add button */}
         <TouchableOpacity style={s.addBtn} onPress={() => setAddModal({})}>
-          <IconPlus color={COLORS.brand} size={16} />
+          <IconPlus color={c.brand} size={16} />
           <Text style={s.addBtnText}>{t('stats.addMeal')}</Text>
         </TouchableOpacity>
 
         {/* Meals */}
         {meals.length === 0 ? (
           <View style={[s.card, { alignItems: 'center', paddingVertical: 28 }]}>
-            <Text style={{ fontSize: 13, color: COLORS.textSec }}>{t('stats.noMeals')}</Text>
+            <Text style={{ fontSize: 13, color: c.textSec }}>{t('stats.noMeals')}</Text>
           </View>
         ) : (
           ['breakfast', 'lunch', 'dinner', 'snack'].map(type => {
@@ -100,17 +103,17 @@ export default function StatsScreen() {
                 {typeMeals.map((meal, i) => (
                   <TouchableOpacity
                     key={meal.id} onPress={() => setAddModal({ meal })}
-                    style={[s.mealRow, i < typeMeals.length - 1 && { borderBottomWidth: 1, borderBottomColor: COLORS.border }]}
+                    style={[s.mealRow, i < typeMeals.length - 1 && { borderBottomWidth: 1, borderBottomColor: c.border }]}
                   >
                     <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={{ fontSize: 14, color: COLORS.text }}>
+                      <Text numberOfLines={1} style={{ fontSize: 14, color: c.text }}>
                         {meal.items.map(it => `${it.name} ${it.grams}g`).join(' · ')}
                       </Text>
                       <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-                        <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{fmt(meal.totalKcal)} kcal</Text>
-                        <Text style={{ fontSize: 12, color: COLORS.protein }}>P {fmt(meal.totalProtein)}g</Text>
-                        <Text style={{ fontSize: 12, color: COLORS.fat }}>F {fmt(meal.totalFat)}g</Text>
-                        <Text style={{ fontSize: 12, color: COLORS.carbs }}>C {fmt(meal.totalCarbs)}g</Text>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: c.text }}>{fmt(meal.totalKcal)} kcal</Text>
+                        <Text style={{ fontSize: 12, color: c.protein }}>P {fmt(meal.totalProtein)}g</Text>
+                        <Text style={{ fontSize: 12, color: c.fat }}>F {fmt(meal.totalFat)}g</Text>
+                        <Text style={{ fontSize: 12, color: c.carbs }}>C {fmt(meal.totalCarbs)}g</Text>
                       </View>
                     </View>
                     <TouchableOpacity
@@ -120,7 +123,7 @@ export default function StatsScreen() {
                         { text: t('common.delete'), style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
                       ])}
                     >
-                      <IconTrash color={COLORS.danger} size={17} />
+                      <IconTrash color={c.danger} size={17} />
                     </TouchableOpacity>
                   </TouchableOpacity>
                 ))}
@@ -143,30 +146,30 @@ export default function StatsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (c: Colors) => StyleSheet.create({
   scroll: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, overflow: 'hidden' },
+  card: { backgroundColor: c.card, borderRadius: 14, borderWidth: 1, borderColor: c.border, overflow: 'hidden' },
   dateNav: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   navBtn: {
     width: 36, height: 36, borderRadius: 10,
-    borderWidth: 1, borderColor: COLORS.border,
-    backgroundColor: COLORS.card, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: c.border,
+    backgroundColor: c.card, alignItems: 'center', justifyContent: 'center',
   },
-  dateText: { fontSize: 18, fontWeight: '700', color: COLORS.text },
+  dateText: { fontSize: 18, fontWeight: '700', color: c.text },
   todayBtn: {
     alignSelf: 'center', paddingHorizontal: 16, paddingVertical: 6,
-    borderRadius: 999, borderWidth: 1, borderColor: COLORS.brand, marginBottom: 4,
+    borderRadius: 999, borderWidth: 1, borderColor: c.brand, marginBottom: 4,
   },
-  todayBtnText: { fontSize: 13, color: COLORS.brand, fontWeight: '600' },
+  todayBtnText: { fontSize: 13, color: c.brand, fontWeight: '600' },
   addBtn: {
-    backgroundColor: COLORS.brandLight, borderRadius: 12,
+    backgroundColor: c.brandLight, borderRadius: 12,
     paddingVertical: 12, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 6,
   },
-  addBtnText: { color: COLORS.brand, fontWeight: '700', fontSize: 15 },
+  addBtnText: { color: c.brand, fontWeight: '700', fontSize: 15 },
   mealTypeHeader: {
     paddingHorizontal: 14, paddingVertical: 10,
-    borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    borderBottomWidth: 1, borderBottomColor: c.border,
   },
   mealRow: { paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
