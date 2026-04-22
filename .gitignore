@@ -4,11 +4,20 @@
 .LSOverride
 
 # IDEs
-.idea/
 .vscode/
-*.iml
 *.ipr
 *.iws
+
+# IDEA – ignore user-local files, keep shareable config
+.idea/workspace.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/mavenHomeManager.xml
+.idea/dataSources/
+.idea/dataSources.local.xml
+.idea/usage.statistics.xml
+.idea/sonarlint/
+.idea/*.iml
 
 # Java/Maven
 server/target/
