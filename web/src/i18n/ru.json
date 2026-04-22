@@ -130,7 +130,11 @@
     "errors": "Ошибки",
     "language": "Язык",
     "languageEn": "English",
-    "languageRu": "Русский"
+    "languageRu": "Русский",
+    "theme": "Тема",
+    "themeLight": "Светлая",
+    "themeDark": "Тёмная",
+    "themeSystem": "Системная"
   },
   "macros": {
     "protein": "Белки",

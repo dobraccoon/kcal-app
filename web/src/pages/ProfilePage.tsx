@@ -7,12 +7,15 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { fmt } from '../utils/format';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../hooks/useTheme';
+import type { ThemeMode } from '../store/theme';
 import type { ImportResult } from '../types';
 import { IconDownload, IconUpload, IconCheck, IconUser } from '../components/ui/Icons';
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation();
   const { clearAuth, user } = useAuth();
+  const { mode: themeMode, setTheme } = useTheme();
   const qc = useQueryClient();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
 
@@ -122,6 +125,28 @@ export default function ProfilePage() {
               borderColor: language === l.code ? 'var(--brand)' : 'var(--border)',
             }}>
               {l.label}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {/* Theme */}
+      <Card style={{ padding: 20 }}>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('profile.theme')}</h3>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {([
+            { value: 'light' as ThemeMode, label: t('profile.themeLight') },
+            { value: 'dark' as ThemeMode, label: t('profile.themeDark') },
+            { value: 'system' as ThemeMode, label: t('profile.themeSystem') },
+          ]).map(opt => (
+            <button key={opt.value} onClick={() => setTheme(opt.value)} style={{
+              padding: '8px 18px', borderRadius: 8, border: '1px solid var(--border)', cursor: 'pointer',
+              fontSize: 14, fontWeight: 600,
+              background: themeMode === opt.value ? 'var(--brand-light)' : 'var(--card)',
+              color: themeMode === opt.value ? 'var(--brand)' : 'var(--text-sec)',
+              borderColor: themeMode === opt.value ? 'var(--brand)' : 'var(--border)',
+            }}>
+              {opt.label}
             </button>
           ))}
         </div>
