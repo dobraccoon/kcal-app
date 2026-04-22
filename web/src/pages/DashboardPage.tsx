@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../api';
-import { today, dateLabel, fmt, MEAL_LABELS } from '../utils/format';
+import { today, dateLabel, fmt } from '../utils/format';
 import type { Meal } from '../types';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -12,6 +13,7 @@ import AddMealModal from '../components/AddMealModal';
 import { IconPlus, IconEdit, IconTrash } from '../components/ui/Icons';
 
 export default function DashboardPage() {
+  const { t } = useTranslation();
   const [date] = useState(today());
   const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
   const qc = useQueryClient();
@@ -40,11 +42,11 @@ export default function DashboardPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>Overview</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('dashboard.overview')}</div>
           <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
         </div>
         <Button onClick={() => setAddModal({})}>
-          <IconPlus color="#fff" size={16} /> Add meal
+          <IconPlus color="#fff" size={16} /> {t('dashboard.addMeal')}
         </Button>
       </div>
 
@@ -56,22 +58,22 @@ export default function DashboardPage() {
           size={140} stroke={12}
           over={over}
           label={fmt(totals.kcal)}
-          sublabel={limit ? `of ${limit}` : 'kcal'}
+          sublabel={limit ? `of ${limit}` : t('common.kcal')}
         />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: 'var(--text-sec)', textTransform: 'uppercase' }}>Calories</div>
+          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: 'var(--text-sec)', textTransform: 'uppercase' }}>{t('dashboard.calories')}</div>
           <div style={{ fontSize: 14, color: 'var(--text-sec)' }}>
             {limit
               ? over
-                ? <><b style={{ color: 'var(--danger)' }}>{fmt(totals.kcal - limit)} kcal</b> over</>
-                : <><b style={{ color: 'var(--text)' }}>{fmt(limit - totals.kcal)} kcal</b> left</>
-              : <span>No calorie limit set</span>
+                ? <><b style={{ color: 'var(--danger)' }}>{t('dashboard.kcalOver', { count: fmt(totals.kcal - limit) })}</b></>
+                : <><b style={{ color: 'var(--text)' }}>{t('dashboard.kcalLeft', { count: fmt(limit - totals.kcal) })}</b></>
+              : <span>{t('dashboard.noCalorieLimit')}</span>
             }
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
-            <MacroBar label="Protein" value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
-            <MacroBar label="Fat" value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
-            <MacroBar label="Carbs" value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
+            <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
+            <MacroBar label={t('macros.fat')} value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
+            <MacroBar label={t('macros.carbs')} value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
           </div>
         </div>
       </Card>
@@ -79,7 +81,7 @@ export default function DashboardPage() {
       {/* Meals */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.5, color: 'var(--text-sec)', textTransform: 'uppercase', marginBottom: 6 }}>
-          Meals
+          {t('dashboard.meals')}
         </div>
         {meals.length === 0 && (
           <Card style={{ padding: 32, textAlign: 'center' }}>
@@ -89,9 +91,9 @@ export default function DashboardPage() {
                 <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
               </svg>
             </div>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>No meals logged today</div>
-            <div style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 16 }}>Tap + to add your first meal</div>
-            <Button size="sm" onClick={() => setAddModal({})}>Add meal</Button>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('dashboard.noMeals')}</div>
+            <div style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 16 }}>{t('dashboard.noMealsHint')}</div>
+            <Button size="sm" onClick={() => setAddModal({})}>{t('dashboard.addMeal')}</Button>
           </Card>
         )}
         {mealTypes.map(type => {
@@ -103,20 +105,20 @@ export default function DashboardPage() {
               type={type}
               meals={typeMeals}
               onEdit={(meal) => setAddModal({ meal })}
-              onDelete={(id) => { if (confirm('Delete meal?')) deleteMutation.mutate(id); }}
+              onDelete={(id) => { if (confirm(t('dashboard.deleteMeal'))) deleteMutation.mutate(id); }}
               onAdd={() => setAddModal({ type })}
             />
           );
         })}
         {meals.length > 0 && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-            {mealTypes.filter(t => !meals.some(m => m.type === t)).map(t => (
-              <button key={t} onClick={() => setAddModal({ type: t })} style={{
+            {mealTypes.filter(t => !meals.some(m => m.type === t)).map(type => (
+              <button key={type} onClick={() => setAddModal({ type })} style={{
                 padding: '7px 14px', background: 'transparent',
                 border: '1px dashed var(--border-strong)', borderRadius: 999,
                 fontSize: 13, color: 'var(--text-sec)', cursor: 'pointer',
               }}>
-                + {MEAL_LABELS[t]}
+                + {t(`meals.${type}`)}
               </button>
             ))}
           </div>
@@ -140,6 +142,7 @@ function MealGroup({ type, meals, onEdit, onDelete, onAdd }: {
   type: string; meals: Meal[];
   onEdit: (m: Meal) => void; onDelete: (id: number) => void; onAdd: () => void;
 }) {
+  const { t } = useTranslation();
   const typeKcal = meals.reduce((s, m) => s + m.totalKcal, 0);
   return (
     <Card style={{ overflow: 'hidden', marginBottom: 8 }}>
@@ -149,10 +152,10 @@ function MealGroup({ type, meals, onEdit, onDelete, onAdd }: {
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <MealChip type={type} size="sm" />
-          <span style={{ fontSize: 12, color: 'var(--text-ter)' }}>{fmt(typeKcal)} kcal</span>
+          <span style={{ fontSize: 12, color: 'var(--text-ter)' }}>{fmt(typeKcal)} {t('common.kcal')}</span>
         </div>
         <button onClick={onAdd} style={{ background: 'none', border: 'none', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <IconPlus color="var(--brand)" size={14} /> Add
+          <IconPlus color="var(--brand)" size={14} /> {t('common.add')}
         </button>
       </div>
       {meals.map((meal, i) => (

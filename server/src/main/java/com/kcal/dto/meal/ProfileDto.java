@@ -12,5 +12,6 @@ public record ProfileDto(
         BigDecimal carbsPerKg,
         BigDecimal proteinGoal,
         BigDecimal fatGoal,
-        BigDecimal carbsGoal
+        BigDecimal carbsGoal,
+        String language
 ) {}

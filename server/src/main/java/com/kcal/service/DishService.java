@@ -8,6 +8,7 @@ import com.kcal.entity.DishIngredient;
 import com.kcal.entity.Product;
 import com.kcal.entity.User;
 import com.kcal.repository.DishRepository;
+import com.kcal.config.LocaleHolder;
 import com.kcal.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -82,7 +83,7 @@ public class DishService {
             Product p = ing.getProduct();
             BigDecimal g = ing.getGrams();
             BigDecimal factor = g.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
-            return new IngredientDto(p.getId(), p.getName(), g,
+            return new IngredientDto(p.getId(), p.getLocalizedName(LocaleHolder.get()), g,
                     p.getKcal().multiply(factor).setScale(2, RoundingMode.HALF_UP),
                     p.getProtein().multiply(factor).setScale(2, RoundingMode.HALF_UP),
                     p.getFat().multiply(factor).setScale(2, RoundingMode.HALF_UP),

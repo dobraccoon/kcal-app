@@ -69,6 +69,7 @@ export const updateProfile = (data: {
   proteinPerKg?: number | null;
   fatPerKg?: number | null;
   carbsPerKg?: number | null;
+  language?: string;
 }) => api.put<Profile>('/profile', data).then(r => r.data);
 
 // Export/Import

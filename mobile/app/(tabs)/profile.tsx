@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Alert } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import * as SecureStore from 'expo-secure-store';
 import { getProfile, updateProfile } from '../../src/api';
 import { clearAuth } from '../../src/store/auth';
 import { useRouter } from 'expo-router';
@@ -8,6 +10,7 @@ import { fmt, COLORS } from '../../src/utils/format';
 import { IconUser } from '../../src/components/Icons';
 
 export default function ProfileScreen() {
+  const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const router = useRouter();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
@@ -17,6 +20,7 @@ export default function ProfileScreen() {
   const [proteinPerKg, setProteinPerKg] = useState('');
   const [fatPerKg, setFatPerKg] = useState('');
   const [carbsPerKg, setCarbsPerKg] = useState('');
+  const [language, setLanguage] = useState(i18n.language);
 
   useEffect(() => {
     if (profile) {
@@ -25,8 +29,21 @@ export default function ProfileScreen() {
       setProteinPerKg(profile.proteinPerKg != null ? String(profile.proteinPerKg) : '');
       setFatPerKg(profile.fatPerKg != null ? String(profile.fatPerKg) : '');
       setCarbsPerKg(profile.carbsPerKg != null ? String(profile.carbsPerKg) : '');
+      if (profile.language) {
+        setLanguage(profile.language);
+        if (i18n.language !== profile.language) {
+          i18n.changeLanguage(profile.language);
+          SecureStore.setItemAsync('kcal_lang', profile.language);
+        }
+      }
     }
   }, [profile]);
+
+  const changeLanguage = async (lang: string) => {
+    setLanguage(lang);
+    i18n.changeLanguage(lang);
+    await SecureStore.setItemAsync('kcal_lang', lang);
+  };
 
   const updateMut = useMutation({
     mutationFn: () => updateProfile({
@@ -35,8 +52,9 @@ export default function ProfileScreen() {
       proteinPerKg: proteinPerKg ? Number(proteinPerKg) : null,
       fatPerKg: fatPerKg ? Number(fatPerKg) : null,
       carbsPerKg: carbsPerKg ? Number(carbsPerKg) : null,
+      language,
     }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['profile'] }); Alert.alert('Saved!'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['profile'] }); Alert.alert(t('common.save') + '!'); },
   });
 
   const signOut = async () => {
@@ -58,17 +76,29 @@ export default function ProfileScreen() {
         <Text style={s.email}>{profile?.email}</Text>
       </View>
 
+      {/* Language */}
+      <View style={s.card}>
+        <Text style={s.cardTitle}>{t('profile.language')}</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[{ code: 'en', label: t('profile.languageEn') }, { code: 'ru', label: t('profile.languageRu') }].map(l => (
+            <TouchableOpacity key={l.code} onPress={() => changeLanguage(l.code)} style={[s.langBtn, language === l.code && s.langBtnActive]}>
+              <Text style={[s.langText, language === l.code && s.langTextActive]}>{l.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
       {/* Calorie limit */}
       <View style={s.card}>
-        <Text style={s.cardTitle}>Daily calorie limit</Text>
+        <Text style={s.cardTitle}>{t('profile.dailyCalorieLimit')}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <TextInput style={[s.input, { flex: 1 }]} keyboardType="numeric"
-            placeholder="Not set" placeholderTextColor={COLORS.textTer}
+            placeholder={t('profile.notSet')} placeholderTextColor={COLORS.textTer}
             value={calorieLimit} onChangeText={setCalorieLimit} />
-          <Text style={{ color: COLORS.textSec, fontSize: 14 }}>kcal</Text>
+          <Text style={{ color: COLORS.textSec, fontSize: 14 }}>{t('common.kcal')}</Text>
           {calorieLimit ? (
             <TouchableOpacity onPress={() => setCalorieLimit('')}>
-              <Text style={{ color: COLORS.danger, fontSize: 13 }}>Clear</Text>
+              <Text style={{ color: COLORS.danger, fontSize: 13 }}>{t('common.clear')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -76,21 +106,21 @@ export default function ProfileScreen() {
 
       {/* Macro goals */}
       <View style={s.card}>
-        <Text style={s.cardTitle}>Macro goals</Text>
-        <Text style={s.cardSub}>Set per-kg values to auto-calculate daily targets</Text>
-        <TextInput style={s.input} keyboardType="numeric" placeholder="Body weight (kg)"
+        <Text style={s.cardTitle}>{t('profile.macroGoals')}</Text>
+        <Text style={s.cardSub}>{t('profile.macroGoalsHint')}</Text>
+        <TextInput style={s.input} keyboardType="numeric" placeholder={t('profile.bodyWeight')}
           placeholderTextColor={COLORS.textTer} value={bodyWeight} onChangeText={setBodyWeight} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <View style={{ flex: 1 }}>
-            <Text style={s.inputLabel}>Protein g/kg</Text>
+            <Text style={s.inputLabel}>{t('profile.proteinPerKg')}</Text>
             <TextInput style={s.input} keyboardType="numeric" value={proteinPerKg} onChangeText={setProteinPerKg} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={s.inputLabel}>Fat g/kg</Text>
+            <Text style={s.inputLabel}>{t('profile.fatPerKg')}</Text>
             <TextInput style={s.input} keyboardType="numeric" value={fatPerKg} onChangeText={setFatPerKg} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={s.inputLabel}>Carbs g/kg</Text>
+            <Text style={s.inputLabel}>{t('profile.carbsPerKg')}</Text>
             <TextInput style={s.input} keyboardType="numeric" value={carbsPerKg} onChangeText={setCarbsPerKg} />
           </View>
         </View>
@@ -104,11 +134,11 @@ export default function ProfileScreen() {
       </View>
 
       <TouchableOpacity style={s.saveBtn} onPress={() => updateMut.mutate()} disabled={updateMut.isPending}>
-        <Text style={s.saveBtnText}>{updateMut.isPending ? 'Saving…' : 'Save changes'}</Text>
+        <Text style={s.saveBtnText}>{updateMut.isPending ? t('common.saving') : t('profile.saveChanges')}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={s.signOutBtn} onPress={signOut}>
-        <Text style={s.signOutText}>Sign out</Text>
+        <Text style={s.signOutText}>{t('nav.signOut')}</Text>
       </TouchableOpacity>
     </ScrollView>
   );
@@ -127,6 +157,13 @@ const s = StyleSheet.create({
   cardSub: { fontSize: 13, color: COLORS.textSec, marginTop: -4 },
   input: { backgroundColor: COLORS.bg, borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 12, fontSize: 15, color: COLORS.text },
   inputLabel: { fontSize: 12, color: COLORS.textSec, marginBottom: 4, fontWeight: '600' },
+  langBtn: {
+    paddingHorizontal: 18, paddingVertical: 8, borderRadius: 8,
+    borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.card,
+  },
+  langBtnActive: { backgroundColor: COLORS.brandLight, borderColor: COLORS.brand },
+  langText: { fontSize: 14, fontWeight: '600', color: COLORS.textSec },
+  langTextActive: { color: COLORS.brand },
   goalsRow: { flexDirection: 'row', gap: 16, padding: 10, backgroundColor: COLORS.bg, borderRadius: 10 },
   goalItem: { fontSize: 13 },
   saveBtn: { backgroundColor: COLORS.brand, borderRadius: 14, padding: 14, alignItems: 'center' },

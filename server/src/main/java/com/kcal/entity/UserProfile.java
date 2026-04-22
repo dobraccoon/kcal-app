@@ -34,6 +34,10 @@ public class UserProfile {
     @Column(name = "carbs_per_kg", precision = 5, scale = 2)
     private BigDecimal carbsPerKg;
 
+    @Column(length = 5)
+    @lombok.Builder.Default
+    private String language = "en";
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 

@@ -1,3 +1,5 @@
+import i18n from '../i18n';
+
 export const fmt = (n: number | null | undefined, decimals = 0) => {
   if (n == null || isNaN(n)) return '0';
   return Number(n).toFixed(decimals).replace(/\.0+$/, '');
@@ -15,16 +17,10 @@ export const shiftDate = (iso: string, delta: number) => {
 
 export const dateLabel = (iso: string) => {
   const todayIso = today();
-  if (iso === todayIso) return 'Today';
+  if (iso === todayIso) return i18n.t('common.today');
   const yesterday = shiftDate(todayIso, -1);
-  if (iso === yesterday) return 'Yesterday';
+  if (iso === yesterday) return i18n.t('common.yesterday');
+  const locale = i18n.language === 'ru' ? 'ru-RU' : 'en-US';
   const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-};
-
-export const MEAL_LABELS: Record<string, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-  snack: 'Snack',
+  return d.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
 };

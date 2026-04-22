@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getProfile, updateProfile, exportCsv, importCsv } from '../api';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -10,6 +11,7 @@ import type { ImportResult } from '../types';
 import { IconDownload, IconUpload, IconCheck, IconUser } from '../components/ui/Icons';
 
 export default function ProfilePage() {
+  const { t, i18n } = useTranslation();
   const { clearAuth, user } = useAuth();
   const qc = useQueryClient();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
@@ -21,6 +23,7 @@ export default function ProfilePage() {
     fatPerKg: '',
     carbsPerKg: '',
   });
+  const [language, setLanguage] = useState(i18n.language);
   const [exportFrom, setExportFrom] = useState('');
   const [exportTo, setExportTo] = useState('');
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
@@ -34,8 +37,21 @@ export default function ProfilePage() {
         fatPerKg: profile.fatPerKg != null ? String(profile.fatPerKg) : '',
         carbsPerKg: profile.carbsPerKg != null ? String(profile.carbsPerKg) : '',
       });
+      if (profile.language) {
+        setLanguage(profile.language);
+        if (i18n.language !== profile.language) {
+          i18n.changeLanguage(profile.language);
+          localStorage.setItem('kcal_lang', profile.language);
+        }
+      }
     }
   }, [profile]);
+
+  const changeLanguage = (lang: string) => {
+    setLanguage(lang);
+    i18n.changeLanguage(lang);
+    localStorage.setItem('kcal_lang', lang);
+  };
 
   const updateMut = useMutation({
     mutationFn: () => updateProfile({
@@ -44,6 +60,7 @@ export default function ProfilePage() {
       proteinPerKg: form.proteinPerKg ? Number(form.proteinPerKg) : null,
       fatPerKg: form.fatPerKg ? Number(form.fatPerKg) : null,
       carbsPerKg: form.carbsPerKg ? Number(form.carbsPerKg) : null,
+      language,
     }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['profile'] }),
   });
@@ -74,8 +91,8 @@ export default function ProfilePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Profile</h1>
-        <Button variant="secondary" onClick={clearAuth}>Sign out</Button>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('profile.title')}</h1>
+        <Button variant="secondary" onClick={clearAuth}>{t('nav.signOut')}</Button>
       </div>
 
       {/* Avatar */}
@@ -88,37 +105,55 @@ export default function ProfilePage() {
         </div>
         <div>
           <div style={{ fontWeight: 600, fontSize: 15 }}>{user?.email}</div>
-          <div style={{ fontSize: 13, color: 'var(--text-sec)' }}>KCal member</div>
+          <div style={{ fontSize: 13, color: 'var(--text-sec)' }}>{t('profile.member')}</div>
+        </div>
+      </Card>
+
+      {/* Language */}
+      <Card style={{ padding: 20 }}>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('profile.language')}</h3>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {[{ code: 'en', label: t('profile.languageEn') }, { code: 'ru', label: t('profile.languageRu') }].map(l => (
+            <button key={l.code} onClick={() => changeLanguage(l.code)} style={{
+              padding: '8px 18px', borderRadius: 8, border: '1px solid var(--border)', cursor: 'pointer',
+              fontSize: 14, fontWeight: 600,
+              background: language === l.code ? 'var(--brand-light)' : 'var(--card)',
+              color: language === l.code ? 'var(--brand)' : 'var(--text-sec)',
+              borderColor: language === l.code ? 'var(--brand)' : 'var(--border)',
+            }}>
+              {l.label}
+            </button>
+          ))}
         </div>
       </Card>
 
       {/* Calorie limit */}
       <Card style={{ padding: 20 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Daily calorie limit</h3>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('profile.dailyCalorieLimit')}</h3>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
           <Input
-            label="Calorie limit (kcal)"
+            label={t('profile.calorieLimit')}
             type="number"
             min={0}
-            placeholder="Not set"
+            placeholder={t('profile.notSet')}
             value={form.calorieLimit}
             onChange={e => setForm(f => ({ ...f, calorieLimit: e.target.value }))}
             style={{ maxWidth: 200 }}
           />
-          <Button variant="secondary" size="sm" onClick={() => setForm(f => ({ ...f, calorieLimit: '' }))}>Clear</Button>
+          <Button variant="secondary" size="sm" onClick={() => setForm(f => ({ ...f, calorieLimit: '' }))}>{t('common.clear')}</Button>
         </div>
       </Card>
 
       {/* Macro goals */}
       <Card style={{ padding: 20 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Macro goals</h3>
-        <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>Set your body weight and macros per kg to auto-calculate goals.</p>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('profile.macroGoals')}</h3>
+        <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>{t('profile.macroGoalsHint')}</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, maxWidth: 400 }}>
-          <Input label="Body weight (kg)" type="number" min={0} value={form.bodyWeight} onChange={e => setForm(f => ({ ...f, bodyWeight: e.target.value }))} />
+          <Input label={t('profile.bodyWeight')} type="number" min={0} value={form.bodyWeight} onChange={e => setForm(f => ({ ...f, bodyWeight: e.target.value }))} />
           <div />
-          <Input label="Protein (g/kg)" type="number" min={0} step={0.1} value={form.proteinPerKg} onChange={e => setForm(f => ({ ...f, proteinPerKg: e.target.value }))} />
-          <Input label="Fat (g/kg)" type="number" min={0} step={0.1} value={form.fatPerKg} onChange={e => setForm(f => ({ ...f, fatPerKg: e.target.value }))} />
-          <Input label="Carbs (g/kg)" type="number" min={0} step={0.1} value={form.carbsPerKg} onChange={e => setForm(f => ({ ...f, carbsPerKg: e.target.value }))} />
+          <Input label={t('profile.proteinPerKg')} type="number" min={0} step={0.1} value={form.proteinPerKg} onChange={e => setForm(f => ({ ...f, proteinPerKg: e.target.value }))} />
+          <Input label={t('profile.fatPerKg')} type="number" min={0} step={0.1} value={form.fatPerKg} onChange={e => setForm(f => ({ ...f, fatPerKg: e.target.value }))} />
+          <Input label={t('profile.carbsPerKg')} type="number" min={0} step={0.1} value={form.carbsPerKg} onChange={e => setForm(f => ({ ...f, carbsPerKg: e.target.value }))} />
         </div>
         {goals && (
           <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg)', borderRadius: 10, fontSize: 13, display: 'flex', gap: 16 }}>
@@ -131,51 +166,51 @@ export default function ProfilePage() {
 
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => updateMut.mutate()} disabled={updateMut.isPending}>
-          {updateMut.isPending ? 'Saving…' : (
-            <><IconCheck color="#fff" size={16} /> Save changes</>
+          {updateMut.isPending ? t('common.saving') : (
+            <><IconCheck color="#fff" size={16} /> {t('profile.saveChanges')}</>
           )}
         </Button>
       </div>
 
       {/* Export */}
       <Card style={{ padding: 20 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>Export data</h3>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('profile.exportData')}</h3>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-          <Input label="From" type="date" value={exportFrom} onChange={e => setExportFrom(e.target.value)} />
-          <Input label="To" type="date" value={exportTo} onChange={e => setExportTo(e.target.value)} />
+          <Input label={t('profile.from')} type="date" value={exportFrom} onChange={e => setExportFrom(e.target.value)} />
+          <Input label={t('profile.to')} type="date" value={exportTo} onChange={e => setExportTo(e.target.value)} />
           <Button variant="secondary" onClick={handleExport}>
-            <IconDownload color="var(--text)" size={16} /> Download CSV
+            <IconDownload color="var(--text)" size={16} /> {t('profile.downloadCsv')}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => { setExportFrom(''); setExportTo(''); }} style={{ alignSelf: 'flex-end', paddingBottom: 9 }}>
-            All history
+            {t('profile.allHistory')}
           </Button>
         </div>
       </Card>
 
       {/* Import */}
       <Card style={{ padding: 20 }}>
-        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>Import data</h3>
-        <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>Upload a CSV file in the same format as the export.</p>
+        <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 6 }}>{t('profile.importData')}</h3>
+        <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>{t('profile.importHint')}</p>
         <label style={{
           display: 'inline-flex', alignItems: 'center', gap: 8, padding: '8px 14px',
           border: '1px dashed var(--border-strong)', borderRadius: 10, cursor: 'pointer', fontSize: 14,
           background: 'var(--bg)', color: 'var(--text-sec)',
         }}>
-          <IconUpload color="var(--text-sec)" size={16} /> Select CSV file
+          <IconUpload color="var(--text-sec)" size={16} /> {t('profile.selectCsvFile')}
           <input type="file" accept=".csv" onChange={handleImport} style={{ display: 'none' }} />
         </label>
-        {importMut.isPending && <p style={{ marginTop: 12, fontSize: 13, color: 'var(--text-sec)' }}>Importing…</p>}
+        {importMut.isPending && <p style={{ marginTop: 12, fontSize: 13, color: 'var(--text-sec)' }}>{t('profile.importing')}</p>}
         {importResult && (
           <div style={{ marginTop: 12, padding: '12px 14px', background: 'var(--bg)', borderRadius: 10, fontSize: 13 }}>
             <div style={{ fontWeight: 700, marginBottom: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <IconCheck color="var(--brand)" size={16} /> Import complete
+              <IconCheck color="var(--brand)" size={16} /> {t('profile.importComplete')}
             </div>
-            <div>Rows processed: <b>{importResult.rowsProcessed}</b></div>
-            <div>Imported: <b style={{ color: 'var(--brand)' }}>{importResult.imported}</b></div>
-            <div>Skipped (duplicates): <b>{importResult.skipped}</b></div>
+            <div>{t('profile.rowsProcessed')}: <b>{importResult.rowsProcessed}</b></div>
+            <div>{t('profile.imported')}: <b style={{ color: 'var(--brand)' }}>{importResult.imported}</b></div>
+            <div>{t('profile.skippedDuplicates')}: <b>{importResult.skipped}</b></div>
             {importResult.errors.length > 0 && (
               <div style={{ marginTop: 8 }}>
-                <div style={{ color: 'var(--danger)', fontWeight: 600 }}>Errors ({importResult.errors.length}):</div>
+                <div style={{ color: 'var(--danger)', fontWeight: 600 }}>{t('profile.errors')} ({importResult.errors.length}):</div>
                 {importResult.errors.slice(0, 5).map((e, i) => <div key={i} style={{ fontSize: 12, color: 'var(--danger)' }}>{e}</div>)}
               </div>
             )}

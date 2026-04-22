@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, StyleSheet, Alert } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../../src/api';
-import { today, fmt, MEAL_LABELS, COLORS } from '../../src/utils/format';
+import { today, fmt, COLORS } from '../../src/utils/format';
 import type { Meal } from '../../src/types';
 import ProgressRing from '../../src/components/ProgressRing';
 import MacroBar from '../../src/components/MacroBar';
@@ -11,6 +12,7 @@ import AddMealModal from '../../src/components/AddMealModal';
 import { IconPlus, IconTrash, IconDish } from '../../src/components/Icons';
 
 export default function HomeScreen() {
+  const { t } = useTranslation();
   const date = today();
   const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
   const qc = useQueryClient();
@@ -47,20 +49,20 @@ export default function HomeScreen() {
             <ProgressRing
               value={totals.kcal} max={limit || 2000}
               size={120} stroke={11} over={over}
-              label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : 'kcal'}
+              label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')}
             />
             <View style={{ flex: 1, marginLeft: 20 }}>
-              <Text style={s.sectionLabel}>Calories</Text>
+              <Text style={s.sectionLabel}>{t('dashboard.calories')}</Text>
               {limit ? (
                 <Text style={{ fontSize: 13, color: over ? COLORS.danger : COLORS.textSec, marginBottom: 10 }}>
                   {over
-                    ? `${fmt(totals.kcal - limit)} kcal over`
-                    : `${fmt(limit - totals.kcal)} kcal left`}
+                    ? t('dashboard.kcalOver', { count: fmt(totals.kcal - limit) })
+                    : t('dashboard.kcalLeft', { count: fmt(limit - totals.kcal) })}
                 </Text>
               ) : null}
-              <MacroBar label="Protein" value={totals.protein} goal={profile?.proteinGoal} color={COLORS.protein} />
-              <MacroBar label="Fat"     value={totals.fat}     goal={profile?.fatGoal}     color={COLORS.fat} />
-              <MacroBar label="Carbs"   value={totals.carbs}   goal={profile?.carbsGoal}   color={COLORS.carbs} />
+              <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color={COLORS.protein} />
+              <MacroBar label={t('macros.fat')}     value={totals.fat}     goal={profile?.fatGoal}     color={COLORS.fat} />
+              <MacroBar label={t('macros.carbs')}   value={totals.carbs}   goal={profile?.carbsGoal}   color={COLORS.carbs} />
             </View>
           </View>
         </View>
@@ -71,8 +73,8 @@ export default function HomeScreen() {
             <View style={{ opacity: 0.25, marginBottom: 12 }}>
               <IconDish color={COLORS.text} size={40} />
             </View>
-            <Text style={{ fontWeight: '600', fontSize: 16, color: COLORS.text }}>No meals logged today</Text>
-            <Text style={{ color: COLORS.textSec, marginTop: 4, fontSize: 14 }}>Tap + to add your first meal</Text>
+            <Text style={{ fontWeight: '600', fontSize: 16, color: COLORS.text }}>{t('dashboard.noMeals')}</Text>
+            <Text style={{ color: COLORS.textSec, marginTop: 4, fontSize: 14 }}>{t('dashboard.noMealsHint')}</Text>
           </View>
         ) : (
           mealTypes.map(type => {
@@ -84,7 +86,7 @@ export default function HomeScreen() {
                   <MealChip type={type} size="sm" />
                   <TouchableOpacity onPress={() => setAddModal({ type })} style={s.addMoreBtn}>
                     <IconPlus color={COLORS.brand} size={14} />
-                    <Text style={s.addMoreText}>Add</Text>
+                    <Text style={s.addMoreText}>{t('common.add')}</Text>
                   </TouchableOpacity>
                 </View>
                 {typeMeals.map((meal, i) => (
@@ -92,9 +94,9 @@ export default function HomeScreen() {
                     key={meal.id} meal={meal}
                     isLast={i === typeMeals.length - 1}
                     onEdit={() => setAddModal({ meal })}
-                    onDelete={() => Alert.alert('Delete meal?', '', [
-                      { text: 'Cancel', style: 'cancel' },
-                      { text: 'Delete', style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
+                    onDelete={() => Alert.alert(t('dashboard.deleteMeal'), '', [
+                      { text: t('common.cancel'), style: 'cancel' },
+                      { text: t('common.delete'), style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
                     ])}
                   />
                 ))}
@@ -106,9 +108,9 @@ export default function HomeScreen() {
         {/* Quick-add remaining types */}
         {meals.length > 0 && (
           <View style={s.quickAdd}>
-            {mealTypes.filter(t => !meals.some(m => m.type === t)).map(t => (
-              <TouchableOpacity key={t} style={s.quickBtn} onPress={() => setAddModal({ type: t })}>
-                <Text style={s.quickBtnText}>+ {MEAL_LABELS[t]}</Text>
+            {mealTypes.filter(tp => !meals.some(m => m.type === tp)).map(tp => (
+              <TouchableOpacity key={tp} style={s.quickBtn} onPress={() => setAddModal({ type: tp })}>
+                <Text style={s.quickBtnText}>+ {t(`meals.${tp}`)}</Text>
               </TouchableOpacity>
             ))}
           </View>

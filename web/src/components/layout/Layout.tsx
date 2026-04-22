@@ -1,18 +1,20 @@
 import { Outlet, NavLink } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
 import { IconHome, IconChart, IconApple, IconDish, IconUser } from '../ui/Icons';
 import styles from './Layout.module.css';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', Icon: IconHome, end: true },
-  { to: '/stats', label: 'Statistics', Icon: IconChart },
-  { to: '/products', label: 'Products', Icon: IconApple },
-  { to: '/dishes', label: 'Dishes', Icon: IconDish },
-  { to: '/profile', label: 'Profile', Icon: IconUser },
-];
-
 export default function Layout() {
   const { clearAuth, user } = useAuth();
+  const { t } = useTranslation();
+
+  const NAV_ITEMS = [
+    { to: '/', label: t('nav.dashboard'), Icon: IconHome, end: true },
+    { to: '/stats', label: t('nav.statistics'), Icon: IconChart },
+    { to: '/products', label: t('nav.products'), Icon: IconApple },
+    { to: '/dishes', label: t('nav.dishes'), Icon: IconDish },
+    { to: '/profile', label: t('nav.profile'), Icon: IconUser },
+  ];
 
   return (
     <div className={styles.layout}>
@@ -42,7 +44,7 @@ export default function Layout() {
         </nav>
         <div className={styles.sidebarBottom}>
           <div className={styles.userEmail}>{user?.email}</div>
-          <button className={styles.signOut} onClick={clearAuth}>Sign out</button>
+          <button className={styles.signOut} onClick={clearAuth}>{t('nav.signOut')}</button>
         </div>
       </aside>
       <main className={styles.main}>

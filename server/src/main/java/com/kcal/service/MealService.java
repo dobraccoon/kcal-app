@@ -3,6 +3,7 @@ package com.kcal.service;
 import com.kcal.dto.meal.MealDto;
 import com.kcal.dto.meal.MealItemDto;
 import com.kcal.dto.meal.MealRequest;
+import com.kcal.config.LocaleHolder;
 import com.kcal.entity.*;
 import com.kcal.repository.DishRepository;
 import com.kcal.repository.MealRepository;
@@ -66,7 +67,7 @@ public class MealService {
             if ("product".equals(ir.kind())) {
                 Product p = productRepository.findById(ir.referenceId())
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Product not found"));
-                item.setName(p.getName());
+                item.setName(p.getLocalizedName(LocaleHolder.get()));
                 item.setKcalPer100(p.getKcal());
                 item.setProteinPer100(p.getProtein());
                 item.setFatPer100(p.getFat());

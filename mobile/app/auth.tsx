@@ -5,11 +5,13 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { login, register } from '../src/api';
 import { saveAuth } from '../src/store/auth';
 import { COLORS } from '../src/utils/format';
 
 export default function AuthScreen() {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +24,7 @@ export default function AuthScreen() {
       router.replace('/');
     },
     onError: (err: any) => {
-      Alert.alert('Error', err.response?.data?.error || 'Something went wrong');
+      Alert.alert(t('common.delete'), err.response?.data?.error || t('auth.error'));
     },
   });
 
@@ -33,7 +35,7 @@ export default function AuthScreen() {
           <View style={s.logoIcon}><Text style={s.logoLetter}>K</Text></View>
           <View>
             <Text style={s.logoTitle}>KCal</Text>
-            <Text style={s.logoSub}>Nutrition Tracker</Text>
+            <Text style={s.logoSub}>{t('auth.subtitle')}</Text>
           </View>
         </View>
 
@@ -41,17 +43,17 @@ export default function AuthScreen() {
           {(['login', 'register'] as const).map(m => (
             <TouchableOpacity key={m} onPress={() => setMode(m)} style={[s.tab, mode === m && s.tabActive]}>
               <Text style={[s.tabText, mode === m && s.tabTextActive]}>
-                {m === 'login' ? 'Sign In' : 'Sign Up'}
+                {m === 'login' ? t('auth.signIn') : t('auth.signUp')}
               </Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <TextInput style={s.input} placeholder="Email" placeholderTextColor={COLORS.textTer}
+        <TextInput style={s.input} placeholder={t('auth.email')} placeholderTextColor={COLORS.textTer}
           value={email} onChangeText={setEmail}
           keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
         />
-        <TextInput style={s.input} placeholder={mode === 'register' ? 'Password (6+ chars)' : 'Password'}
+        <TextInput style={s.input} placeholder={mode === 'register' ? t('auth.passwordHint') : t('auth.password')}
           placeholderTextColor={COLORS.textTer}
           value={password} onChangeText={setPassword}
           secureTextEntry
@@ -64,7 +66,7 @@ export default function AuthScreen() {
         >
           {mutation.isPending
             ? <ActivityIndicator color="#fff" />
-            : <Text style={s.btnText}>{mode === 'login' ? 'Sign In' : 'Create Account'}</Text>
+            : <Text style={s.btnText}>{mode === 'login' ? t('auth.signIn') : t('auth.createAccount')}</Text>
           }
         </TouchableOpacity>
       </ScrollView>

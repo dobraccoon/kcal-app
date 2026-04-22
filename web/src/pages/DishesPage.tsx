@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getDishes, getProducts, createDish, updateDish, deleteDish } from '../api';
 import type { Dish, Product } from '../types';
 import Card from '../components/ui/Card';
@@ -13,6 +14,7 @@ import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icon
 interface IngRow { productId: number; productName: string; grams: number; }
 
 export default function DishesPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<Dish | 'new' | null>(null);
   const [dishName, setDishName] = useState('');
@@ -54,16 +56,16 @@ export default function DishesPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Dishes</h1>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('dishes.title')}</h1>
         <Button onClick={openNew}>
-          <IconPlus color="#fff" size={16} /> New dish
+          <IconPlus color="#fff" size={16} /> {t('dishes.newDish')}
         </Button>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
         <IconSearch color="var(--text-ter)" size={16} />
         <input
-          placeholder="Search dishes…"
+          placeholder={t('dishes.searchPlaceholder')}
           value={search}
           onChange={e => setSearch(e.target.value)}
           style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
@@ -78,9 +80,9 @@ export default function DishesPage() {
               <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
             </svg>
           </div>
-          <div style={{ fontWeight: 600 }}>No dishes yet</div>
-          <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4, marginBottom: 16 }}>Create a dish from multiple products</div>
-          <Button size="sm" onClick={openNew}>Create dish</Button>
+          <div style={{ fontWeight: 600 }}>{t('dishes.noDishes')}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4, marginBottom: 16 }}>{t('dishes.noDishesHint')}</div>
+          <Button size="sm" onClick={openNew}>{t('dishes.createDish')}</Button>
         </Card>
       )}
 
@@ -92,17 +94,17 @@ export default function DishesPage() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 15 }}>{dish.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-sec)', marginTop: 2, display: 'flex', gap: 8 }}>
-                  <span>{fmt(dish.kcalPer100)} kcal/100g</span>
+                  <span>{fmt(dish.kcalPer100)} {t('common.kcal')}/100g</span>
                   <span style={{ color: 'var(--protein)' }}>P {fmt(dish.proteinPer100)}g</span>
                   <span style={{ color: 'var(--fat)' }}>F {fmt(dish.fatPer100)}g</span>
                   <span style={{ color: 'var(--carbs)' }}>C {fmt(dish.carbsPer100)}g</span>
-                  <span style={{ color: 'var(--text-ter)' }}>{fmt(dish.totalGrams)}g total</span>
+                  <span style={{ color: 'var(--text-ter)' }}>{fmt(dish.totalGrams)}g {t('dishes.total')}</span>
                 </div>
               </div>
               <button onClick={() => openEdit(dish)} style={iconBtnStyle}>
                 <IconEdit color="var(--text-ter)" size={16} />
               </button>
-              <button onClick={() => { if (confirm('Delete dish?')) deleteMut.mutate(dish.id); }} style={iconBtnStyle}>
+              <button onClick={() => { if (confirm(t('dishes.deleteDish'))) deleteMut.mutate(dish.id); }} style={iconBtnStyle}>
                 <IconTrash color="var(--danger)" size={16} />
               </button>
             </div>
@@ -120,12 +122,12 @@ export default function DishesPage() {
       </div>
 
       {modal && (
-        <Modal title={modal === 'new' ? 'New dish' : 'Edit dish'} onClose={() => setModal(null)} maxWidth={540}>
+        <Modal title={modal === 'new' ? t('dishes.newDish') : t('dishes.editDish')} onClose={() => setModal(null)} maxWidth={540}>
           <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <Input label="Dish name" value={dishName} onChange={e => setDishName(e.target.value)} placeholder="e.g. Greek salad" />
+            <Input label={t('dishes.dishName')} value={dishName} onChange={e => setDishName(e.target.value)} placeholder={t('dishes.dishNamePlaceholder')} />
 
             <div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', marginBottom: 8 }}>Ingredients</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', marginBottom: 8 }}>{t('dishes.ingredients')}</div>
               {ingredients.map((ing, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                   <div style={{ flex: 1, fontSize: 14 }}>{ing.productName}</div>
@@ -144,7 +146,7 @@ export default function DishesPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
                   <IconSearch color="var(--text-ter)" size={16} />
                   <input
-                    placeholder="Add ingredient…"
+                    placeholder={t('dishes.addIngredient')}
                     value={ingSearch}
                     onChange={e => setIngSearch(e.target.value)}
                     style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
@@ -163,7 +165,7 @@ export default function DishesPage() {
                         borderBottom: '1px solid var(--border)',
                       }}>
                         <div style={{ flex: 1, fontSize: 14 }}>{p.name}</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(p.kcal)} kcal</div>
+                        <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(p.kcal)} {t('common.kcal')}</div>
                       </button>
                     ))}
                   </div>
@@ -172,8 +174,8 @@ export default function DishesPage() {
             </div>
 
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
-              <Button onClick={save} disabled={!dishName || ingredients.length === 0}>Save</Button>
+              <Button variant="secondary" onClick={() => setModal(null)}>{t('common.cancel')}</Button>
+              <Button onClick={save} disabled={!dishName || ingredients.length === 0}>{t('common.save')}</Button>
             </div>
           </div>
         </Modal>

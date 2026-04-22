@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../../src/api';
 import { today, shiftDate, dateLabel, fmt, COLORS } from '../../src/utils/format';
 import type { Meal } from '../../src/types';
@@ -11,6 +12,7 @@ import AddMealModal from '../../src/components/AddMealModal';
 import { IconChevLeft, IconChevRight, IconPlus, IconTrash } from '../../src/components/Icons';
 
 export default function StatsScreen() {
+  const { t } = useTranslation();
   const [date, setDate] = useState(today());
   const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
   const qc = useQueryClient();
@@ -55,7 +57,7 @@ export default function StatsScreen() {
 
         {date !== todayStr && (
           <TouchableOpacity style={s.todayBtn} onPress={() => setDate(todayStr)}>
-            <Text style={s.todayBtnText}>Today</Text>
+            <Text style={s.todayBtnText}>{t('common.today')}</Text>
           </TouchableOpacity>
         )}
 
@@ -65,12 +67,12 @@ export default function StatsScreen() {
             <ProgressRing
               value={totals.kcal} max={limit || 2000}
               size={100} stroke={9} over={over}
-              label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : 'kcal'}
+              label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')}
             />
             <View style={{ flex: 1 }}>
-              <MacroBar label="Protein" value={totals.protein} goal={profile?.proteinGoal} color={COLORS.protein} />
-              <MacroBar label="Fat"     value={totals.fat}     goal={profile?.fatGoal}     color={COLORS.fat} />
-              <MacroBar label="Carbs"   value={totals.carbs}   goal={profile?.carbsGoal}   color={COLORS.carbs} />
+              <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color={COLORS.protein} />
+              <MacroBar label={t('macros.fat')}     value={totals.fat}     goal={profile?.fatGoal}     color={COLORS.fat} />
+              <MacroBar label={t('macros.carbs')}   value={totals.carbs}   goal={profile?.carbsGoal}   color={COLORS.carbs} />
             </View>
           </View>
         </View>
@@ -78,13 +80,13 @@ export default function StatsScreen() {
         {/* Add button */}
         <TouchableOpacity style={s.addBtn} onPress={() => setAddModal({})}>
           <IconPlus color={COLORS.brand} size={16} />
-          <Text style={s.addBtnText}>Add meal</Text>
+          <Text style={s.addBtnText}>{t('stats.addMeal')}</Text>
         </TouchableOpacity>
 
         {/* Meals */}
         {meals.length === 0 ? (
           <View style={[s.card, { alignItems: 'center', paddingVertical: 28 }]}>
-            <Text style={{ fontSize: 13, color: COLORS.textSec }}>No meals logged for this day</Text>
+            <Text style={{ fontSize: 13, color: COLORS.textSec }}>{t('stats.noMeals')}</Text>
           </View>
         ) : (
           ['breakfast', 'lunch', 'dinner', 'snack'].map(type => {
@@ -113,9 +115,9 @@ export default function StatsScreen() {
                     </View>
                     <TouchableOpacity
                       style={s.iconBtn}
-                      onPress={() => Alert.alert('Delete?', '', [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: 'Delete', style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
+                      onPress={() => Alert.alert(t('common.delete') + '?', '', [
+                        { text: t('common.cancel'), style: 'cancel' },
+                        { text: t('common.delete'), style: 'destructive', onPress: () => deleteMut.mutate(meal.id) },
                       ])}
                     >
                       <IconTrash color={COLORS.danger} size={17} />

@@ -4,6 +4,7 @@ import {
   StyleSheet, Modal, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getDishes, getProducts, createDish, updateDish, deleteDish } from '../../src/api';
 import type { Dish } from '../../src/types';
 import { fmt, COLORS } from '../../src/utils/format';
@@ -13,6 +14,7 @@ import { IconPlus, IconSearch, IconEdit, IconTrash, IconClose } from '../../src/
 interface IngRow { productId: number; productName: string; grams: number; }
 
 export default function DishesScreen() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState<Dish | 'new' | null>(null);
   const [dishName, setDishName] = useState('');
@@ -54,7 +56,7 @@ export default function DishesScreen() {
           <IconSearch color={COLORS.textTer} size={16} />
           <TextInput
             style={s.searchInput}
-            placeholder="Search dishes…"
+            placeholder={t('dishes.searchPlaceholder')}
             placeholderTextColor={COLORS.textTer}
             value={search}
             onChangeText={setSearch}
@@ -63,8 +65,8 @@ export default function DishesScreen() {
 
         {dishes.length === 0 && (
           <View style={[s.card, { alignItems: 'center', paddingVertical: 36 }]}>
-            <Text style={{ fontWeight: '600', fontSize: 16, color: COLORS.text }}>No dishes yet</Text>
-            <Text style={{ color: COLORS.textSec, marginTop: 4, fontSize: 14 }}>Create a dish from multiple products</Text>
+            <Text style={{ fontWeight: '600', fontSize: 16, color: COLORS.text }}>{t('dishes.noDishes')}</Text>
+            <Text style={{ color: COLORS.textSec, marginTop: 4, fontSize: 14 }}>{t('dishes.noDishesHint')}</Text>
           </View>
         )}
 
@@ -75,7 +77,7 @@ export default function DishesScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={s.dishName}>{d.name}</Text>
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 2, flexWrap: 'wrap' }}>
-                  <Text style={s.dishKcal}>{fmt(d.kcalPer100)} kcal/100g</Text>
+                  <Text style={s.dishKcal}>{fmt(d.kcalPer100)} {t('common.kcal')}/100g</Text>
                   <Text style={[s.dishMacro, { color: COLORS.protein }]}>P {fmt(d.proteinPer100)}g</Text>
                   <Text style={[s.dishMacro, { color: COLORS.fat }]}>F {fmt(d.fatPer100)}g</Text>
                   <Text style={[s.dishMacro, { color: COLORS.carbs }]}>C {fmt(d.carbsPer100)}g</Text>
@@ -86,9 +88,9 @@ export default function DishesScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={s.iconBtn}
-                onPress={() => Alert.alert('Delete dish?', '', [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Delete', style: 'destructive', onPress: () => deleteMut.mutate(d.id) },
+                onPress={() => Alert.alert(t('dishes.deleteDish'), '', [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  { text: t('common.delete'), style: 'destructive', onPress: () => deleteMut.mutate(d.id) },
                 ])}
               >
                 <IconTrash color={COLORS.danger} size={17} />
@@ -118,20 +120,20 @@ export default function DishesScreen() {
               <TouchableOpacity onPress={() => setModal(null)} style={s.iconBtn}>
                 <IconClose color={COLORS.textSec} size={18} />
               </TouchableOpacity>
-              <Text style={s.modalTitle}>{modal === 'new' ? 'New dish' : 'Edit dish'}</Text>
+              <Text style={s.modalTitle}>{modal === 'new' ? t('dishes.newDish') : t('dishes.editDish')}</Text>
               <TouchableOpacity onPress={save} disabled={!dishName || ingredients.length === 0}>
-                <Text style={[s.modalSave, (!dishName || ingredients.length === 0) && { opacity: 0.4 }]}>Save</Text>
+                <Text style={[s.modalSave, (!dishName || ingredients.length === 0) && { opacity: 0.4 }]}>{t('common.save')}</Text>
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={s.modalBody} keyboardShouldPersistTaps="handled">
               <TextInput
                 style={s.nameInput}
-                placeholder="Dish name"
+                placeholder={t('dishes.dishName')}
                 placeholderTextColor={COLORS.textTer}
                 value={dishName}
                 onChangeText={setDishName}
               />
-              <Text style={s.sectionLabel}>Ingredients</Text>
+              <Text style={s.sectionLabel}>{t('dishes.ingredients')}</Text>
               {ingredients.map((ing, i) => (
                 <View key={i} style={s.ingEditRow}>
                   <Text style={{ flex: 1, fontSize: 14, color: COLORS.text }}>{ing.productName}</Text>
@@ -153,7 +155,7 @@ export default function DishesScreen() {
                 <IconSearch color={COLORS.textTer} size={16} />
                 <TextInput
                   style={s.searchInput}
-                  placeholder="Add ingredient…"
+                  placeholder={t('dishes.addIngredient')}
                   placeholderTextColor={COLORS.textTer}
                   value={ingSearch}
                   onChangeText={setIngSearch}
@@ -172,7 +174,7 @@ export default function DishesScreen() {
                   >
                     <ProdIcon name={p.name} size={30} />
                     <Text style={{ flex: 1, fontSize: 14, color: COLORS.text }}>{p.name}</Text>
-                    <Text style={{ fontSize: 12, color: COLORS.textSec }}>{fmt(p.kcal)} kcal</Text>
+                    <Text style={{ fontSize: 12, color: COLORS.textSec }}>{fmt(p.kcal)} {t('common.kcal')}</Text>
                   </TouchableOpacity>
                 ))}
             </ScrollView>

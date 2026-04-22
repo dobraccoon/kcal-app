@@ -4,6 +4,7 @@ import {
   ScrollView, StyleSheet, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getProducts, getDishes, createMeal, updateMeal } from '../api';
 import type { Meal, SearchItem } from '../types';
 import { fmt, COLORS } from '../utils/format';
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export default function AddMealModal({ initialMeal, initialType, defaultDate, onClose, onSaved }: Props) {
+  const { t } = useTranslation();
   const [type, setType] = useState(initialMeal?.type || initialType || 'breakfast');
   const [rows, setRows] = useState<ItemRow[]>(() =>
     initialMeal ? initialMeal.items.map(it => ({
@@ -58,22 +60,22 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={s.header}>
-          <TouchableOpacity onPress={onClose}><Text style={s.cancel}>Cancel</Text></TouchableOpacity>
-          <Text style={s.title}>{initialMeal ? 'Edit meal' : 'New meal'}</Text>
+          <TouchableOpacity onPress={onClose}><Text style={s.cancel}>{t('common.cancel')}</Text></TouchableOpacity>
+          <Text style={s.title}>{initialMeal ? t('meals.editMeal') : t('meals.newMeal')}</Text>
           <TouchableOpacity onPress={() => save.mutate()} disabled={rows.length === 0 || save.isPending}>
             <Text style={[s.saveBtn, rows.length === 0 && { opacity: 0.4 }]}>
-              {save.isPending ? 'Saving…' : 'Save'}
+              {save.isPending ? t('common.saving') : t('common.save')}
             </Text>
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
           {/* Type selector */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
-            {MEAL_TYPES.map(t => (
-              <TouchableOpacity key={t} onPress={() => setType(t)}
-                style={[s.typeChip, type === t && { borderColor: COLORS.brand }]}
+            {MEAL_TYPES.map(mt => (
+              <TouchableOpacity key={mt} onPress={() => setType(mt)}
+                style={[s.typeChip, type === mt && { borderColor: COLORS.brand }]}
               >
-                <MealChip type={t} size="sm" />
+                <MealChip type={mt} size="sm" />
               </TouchableOpacity>
             ))}
           </ScrollView>
@@ -84,7 +86,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
               <ProdIcon name={row.item.name} size={32} dish={row.item.kind === 'dish'} />
               <View style={{ flex: 1 }}>
                 <Text style={s.rowName}>{row.item.name}</Text>
-                <Text style={s.rowMacro}>{fmt(row.item.kcalPer100 * row.grams / 100)} kcal</Text>
+                <Text style={s.rowMacro}>{fmt(row.item.kcalPer100 * row.grams / 100)} {t('common.kcal')}</Text>
               </View>
               <TextInput
                 style={s.gramsInput}
@@ -104,7 +106,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
             <IconSearch color={COLORS.textTer} size={16} />
             <TextInput
               style={s.searchInput}
-              placeholder="Search products & dishes…"
+              placeholder={t('meals.searchPlaceholder')}
               placeholderTextColor={COLORS.textTer}
               value={search}
               onChangeText={setSearch}
@@ -117,7 +119,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
               <ProdIcon name={item.name} size={32} dish={item.kind === 'dish'} />
               <View style={{ flex: 1 }}>
                 <Text style={s.searchItemName}>{item.name}</Text>
-                <Text style={s.searchItemMacro}>{fmt(item.kcalPer100)} kcal/100g</Text>
+                <Text style={s.searchItemMacro}>{fmt(item.kcalPer100)} {t('common.kcal')}/100g</Text>
               </View>
             </TouchableOpacity>
           ))}
@@ -125,7 +127,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           {/* Totals */}
           {rows.length > 0 && (
             <View style={s.totals}>
-              <Text style={s.totalText}>{fmt(totals.kcal)} kcal</Text>
+              <Text style={s.totalText}>{fmt(totals.kcal)} {t('common.kcal')}</Text>
               <Text style={[s.totalText, { color: COLORS.protein }]}>P {fmt(totals.protein)}g</Text>
               <Text style={[s.totalText, { color: COLORS.fat }]}>F {fmt(totals.fat)}g</Text>
               <Text style={[s.totalText, { color: COLORS.carbs }]}>C {fmt(totals.carbs)}g</Text>

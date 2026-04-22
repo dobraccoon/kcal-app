@@ -10,5 +10,6 @@ public record ProfileRequest(
         @DecimalMin("0") BigDecimal bodyWeight,
         @DecimalMin("0") BigDecimal proteinPerKg,
         @DecimalMin("0") BigDecimal fatPerKg,
-        @DecimalMin("0") BigDecimal carbsPerKg
+        @DecimalMin("0") BigDecimal carbsPerKg,
+        String language
 ) {}

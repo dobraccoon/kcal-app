@@ -33,6 +33,7 @@ public class ProfileService {
         profile.setProteinPerKg(req.proteinPerKg());
         profile.setFatPerKg(req.fatPerKg());
         profile.setCarbsPerKg(req.carbsPerKg());
+        if (req.language() != null) profile.setLanguage(req.language());
         return toDto(user, profileRepository.save(profile));
     }
 
@@ -43,7 +44,7 @@ public class ProfileService {
         BigDecimal carbsGoal = calc(w, p.getCarbsPerKg());
         return new ProfileDto(user.getId(), user.getEmail(), p.getCalorieLimit(),
                 w, p.getProteinPerKg(), p.getFatPerKg(), p.getCarbsPerKg(),
-                proteinGoal, fatGoal, carbsGoal);
+                proteinGoal, fatGoal, carbsGoal, p.getLanguage());
     }
 
     private BigDecimal calc(BigDecimal weight, BigDecimal perKg) {

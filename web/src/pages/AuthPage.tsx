@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { login, register } from '../api';
 import { useAuth } from '../hooks/useAuth';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 
 export default function AuthPage() {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +23,7 @@ export default function AuthPage() {
       navigate('/');
     },
     onError: (err: any) => {
-      setError(err.response?.data?.error || err.response?.data?.details || 'Something went wrong');
+      setError(err.response?.data?.error || err.response?.data?.details || t('auth.error'));
     },
   });
 
@@ -50,7 +52,7 @@ export default function AuthPage() {
           }}>K</div>
           <div>
             <div style={{ fontSize: 20, fontWeight: 700 }}>KCal</div>
-            <div style={{ fontSize: 13, color: 'var(--text-sec)' }}>Nutrition Tracker</div>
+            <div style={{ fontSize: 13, color: 'var(--text-sec)' }}>{t('auth.subtitle')}</div>
           </div>
         </div>
 
@@ -62,14 +64,14 @@ export default function AuthPage() {
               color: mode === m ? 'var(--brand)' : 'var(--text-sec)',
               fontWeight: mode === m ? 700 : 500, fontSize: 14,
             }}>
-              {m === 'login' ? 'Sign In' : 'Sign Up'}
+              {m === 'login' ? t('auth.signIn') : t('auth.signUp')}
             </button>
           ))}
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <Input
-            label="Email"
+            label={t('auth.email')}
             type="email"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -78,11 +80,11 @@ export default function AuthPage() {
             autoFocus
           />
           <Input
-            label="Password"
+            label={t('auth.password')}
             type="password"
             value={password}
             onChange={e => setPassword(e.target.value)}
-            placeholder={mode === 'register' ? 'At least 6 characters' : 'Your password'}
+            placeholder={mode === 'register' ? t('auth.passwordHint') : t('auth.yourPassword')}
             required
             minLength={mode === 'register' ? 6 : 1}
           />
@@ -92,7 +94,7 @@ export default function AuthPage() {
             </div>
           )}
           <Button type="submit" size="lg" disabled={mutation.isPending} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
-            {mutation.isPending ? 'Loading…' : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {mutation.isPending ? t('common.loading') : mode === 'login' ? t('auth.signIn') : t('auth.createAccount')}
           </Button>
         </form>
       </div>

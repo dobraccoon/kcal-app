@@ -27,6 +27,7 @@ export interface Profile {
   id: number; email: string; calorieLimit: number | null; bodyWeight: number | null;
   proteinPerKg: number | null; fatPerKg: number | null; carbsPerKg: number | null;
   proteinGoal: number | null; fatGoal: number | null; carbsGoal: number | null;
+  language: string;
 }
 export interface ImportResult {
   rowsProcessed: number; imported: number; skipped: number; errors: string[];

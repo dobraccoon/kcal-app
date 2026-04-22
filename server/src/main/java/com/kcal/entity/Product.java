@@ -25,6 +25,9 @@ public class Product {
     @Column(nullable = false)
     private String name;
 
+    @Column(name = "name_ru")
+    private String nameRu;
+
     @Column(nullable = false, precision = 7, scale = 2)
     private BigDecimal kcal;
 
@@ -42,4 +45,9 @@ public class Product {
 
     @PrePersist
     void prePersist() { createdAt = Instant.now(); }
+
+    public String getLocalizedName(String lang) {
+        if ("ru".equals(lang) && nameRu != null && !nameRu.isBlank()) return nameRu;
+        return name;
+    }
 }

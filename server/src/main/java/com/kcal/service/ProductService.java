@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kcal.config.LocaleHolder;
+
 import java.util.List;
 
 @Service
@@ -63,7 +65,7 @@ public class ProductService {
     }
 
     public static ProductDto toDto(Product p, Long userId) {
-        return new ProductDto(p.getId(), p.getName(), p.getKcal(), p.getProtein(),
+        return new ProductDto(p.getId(), p.getLocalizedName(LocaleHolder.get()), p.getKcal(), p.getProtein(),
                 p.getFat(), p.getCarbs(), p.isCatalog(),
                 !p.isCatalog() && p.getUser() != null && p.getUser().getId().equals(userId));
     }

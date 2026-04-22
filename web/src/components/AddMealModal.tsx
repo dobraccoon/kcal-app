@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getProducts, getDishes, createMeal, updateMeal } from '../api';
 import type { Meal, Product, Dish, SearchItem } from '../types';
 import Modal from './ui/Modal';
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export default function AddMealModal({ initialMeal, initialType, defaultDate, onClose, onSaved }: Props) {
+  const { t } = useTranslation();
   const [type, setType] = useState(initialMeal?.type || initialType || 'breakfast');
   const [date, setDate] = useState(initialMeal?.date || defaultDate);
   const [rows, setRows] = useState<ItemRow[]>(() =>
@@ -67,26 +69,26 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
   }, { kcal: 0, protein: 0, fat: 0, carbs: 0 });
 
   return (
-    <Modal title={initialMeal ? 'Edit meal' : 'New meal'} onClose={onClose} maxWidth={600}>
+    <Modal title={initialMeal ? t('meals.editMeal') : t('meals.newMeal')} onClose={onClose} maxWidth={600}>
       <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* Type + Date */}
         <div style={{ display: 'flex', gap: 12 }}>
           <div style={{ flex: 1 }}>
-            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>Type</label>
+            <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', display: 'block', marginBottom: 4 }}>{t('meals.type')}</label>
             <select value={type} onChange={e => setType(e.target.value)} style={{
               width: '100%', padding: '9px 12px', border: '1px solid var(--border)', borderRadius: 10, fontSize: 14, background: 'var(--card)', color: 'var(--text)', fontFamily: 'inherit',
             }}>
-              {MEAL_TYPES.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
+              {MEAL_TYPES.map(mt => <option key={mt} value={mt}>{t(`meals.${mt}`)}</option>)}
             </select>
           </div>
-          <Input label="Date" type="date" value={date} onChange={e => setDate(e.target.value)} style={{ flex: 1 }} />
+          <Input label={t('meals.date')} type="date" value={date} onChange={e => setDate(e.target.value)} style={{ flex: 1 }} />
         </div>
 
         {/* Items */}
         <div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', marginBottom: 8 }}>Items</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)', marginBottom: 8 }}>{t('meals.items')}</div>
           {rows.length === 0 && (
-            <div style={{ fontSize: 13, color: 'var(--text-ter)', textAlign: 'center', padding: 12 }}>No items added yet</div>
+            <div style={{ fontSize: 13, color: 'var(--text-ter)', textAlign: 'center', padding: 12 }}>{t('meals.noItems')}</div>
           )}
           {rows.map((row, i) => (
             <div key={row.key} style={{
@@ -96,7 +98,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 14, fontWeight: 500 }}>{row.item.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>
-                  {fmt(row.item.kcalPer100 * row.grams / 100)} kcal · P {fmt(row.item.proteinPer100 * row.grams / 100)}g
+                  {fmt(row.item.kcalPer100 * row.grams / 100)} {t('common.kcal')} · P {fmt(row.item.proteinPer100 * row.grams / 100)}g
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -121,7 +123,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
             <IconSearch color="var(--text-ter)" size={16} />
             <input
-              placeholder="Search products & dishes…"
+              placeholder={t('meals.searchPlaceholder')}
               value={search}
               onChange={e => { setSearch(e.target.value); setShowSearch(true); }}
               onFocus={() => setShowSearch(true)}
@@ -144,24 +146,24 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                     background: item.kind === 'dish' ? 'var(--brand-light)' : (item.mine ? '#EDE8F5' : 'var(--bg)'),
                     color: item.kind === 'dish' ? 'var(--brand)' : (item.mine ? '#6B48A8' : 'var(--text-ter)'),
                   }}>
-                    {item.kind === 'dish' ? 'DISH' : item.mine ? 'MINE' : 'CAT'}
+                    {item.kind === 'dish' ? t('meals.tagDish') : item.mine ? t('meals.tagMine') : t('meals.tagCatalog')}
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 14 }}>{item.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(item.kcalPer100)} kcal/100g</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(item.kcalPer100)} {t('common.kcal')}/100g</div>
                   </div>
                 </button>
               ))}
               {searchItems.length === 0 && (
                 <div style={{ padding: 12, fontSize: 13, color: 'var(--text-ter)', textAlign: 'center' }}>
-                  No results
+                  {t('common.noResults')}
                 </div>
               )}
               <button onClick={() => setShowSearch(false)} style={{
                 width: '100%', padding: '8px', border: 'none', background: 'var(--bg)', cursor: 'pointer',
                 fontSize: 13, color: 'var(--text-sec)',
               }}>
-                Close
+                {t('common.close')}
               </button>
             </div>
           )}
@@ -173,7 +175,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
             padding: '12px 14px', background: 'var(--bg)', borderRadius: 10,
             display: 'flex', gap: 16, fontSize: 13,
           }}>
-            <span><b>{fmt(totals.kcal)}</b> kcal</span>
+            <span><b>{fmt(totals.kcal)}</b> {t('common.kcal')}</span>
             <span style={{ color: 'var(--protein)' }}>P <b>{fmt(totals.protein)}g</b></span>
             <span style={{ color: 'var(--fat)' }}>F <b>{fmt(totals.fat)}g</b></span>
             <span style={{ color: 'var(--carbs)' }}>C <b>{fmt(totals.carbs)}g</b></span>
@@ -181,12 +183,12 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
         )}
 
         <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
             onClick={() => save.mutate()}
             disabled={rows.length === 0 || save.isPending}
           >
-            {save.isPending ? 'Saving…' : 'Save'}
+            {save.isPending ? t('common.saving') : t('common.save')}
           </Button>
         </div>
       </div>

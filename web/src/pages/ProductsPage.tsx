@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getProducts, createProduct, updateProduct, deleteProduct } from '../api';
 import type { Product } from '../types';
 import Card from '../components/ui/Card';
@@ -14,6 +15,7 @@ interface FormState { name: string; kcal: string; protein: string; fat: string; 
 const empty: FormState = { name: '', kcal: '', protein: '', fat: '', carbs: '' };
 
 export default function ProductsPage() {
+  const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'all' | 'catalog' | 'mine'>('all');
   const [modal, setModal] = useState<Product | 'new' | null>(null);
@@ -51,12 +53,18 @@ export default function ProductsPage() {
     else if (modal && typeof modal === 'object') updateMut.mutate(modal.id);
   };
 
+  const tabLabels: Record<string, string> = {
+    all: t('products.all'),
+    catalog: t('products.catalog'),
+    mine: t('products.mine'),
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>Products</h1>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('products.title')}</h1>
         <Button onClick={openNew}>
-          <IconPlus color="#fff" size={16} /> New product
+          <IconPlus color="#fff" size={16} /> {t('products.newProduct')}
         </Button>
       </div>
 
@@ -64,20 +72,20 @@ export default function ProductsPage() {
         <div style={{ flex: 1, minWidth: 200, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
           <IconSearch color="var(--text-ter)" size={16} />
           <input
-            placeholder="Search products…"
+            placeholder={t('products.searchPlaceholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
           />
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
-          {(['all', 'catalog', 'mine'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{
+          {(['all', 'catalog', 'mine'] as const).map(t2 => (
+            <button key={t2} onClick={() => setTab(t2)} style={{
               padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-              background: tab === t ? 'var(--brand-light)' : 'var(--bg)',
-              color: tab === t ? 'var(--brand)' : 'var(--text-sec)',
+              background: tab === t2 ? 'var(--brand-light)' : 'var(--bg)',
+              color: tab === t2 ? 'var(--brand)' : 'var(--text-sec)',
             }}>
-              {t.charAt(0).toUpperCase() + t.slice(1)}
+              {tabLabels[t2]}
             </button>
           ))}
         </div>
@@ -86,7 +94,7 @@ export default function ProductsPage() {
       <Card>
         {products.length === 0 && (
           <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-ter)' }}>
-            {search ? 'No products found' : 'No products yet'}
+            {search ? t('products.noProductsFound') : t('products.noProducts')}
           </div>
         )}
         {products.map((p, i) => (
@@ -99,7 +107,7 @@ export default function ProductsPage() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 500 }}>{p.name}</div>
               <div style={{ fontSize: 12, color: 'var(--text-sec)', display: 'flex', gap: 8, marginTop: 2 }}>
-                <span>{fmt(p.kcal)} kcal</span>
+                <span>{fmt(p.kcal)} {t('common.kcal')}</span>
                 <span style={{ color: 'var(--protein)' }}>P {fmt(p.protein)}g</span>
                 <span style={{ color: 'var(--fat)' }}>F {fmt(p.fat)}g</span>
                 <span style={{ color: 'var(--carbs)' }}>C {fmt(p.carbs)}g</span>
@@ -110,14 +118,14 @@ export default function ProductsPage() {
               background: p.mine ? 'var(--brand-light)' : 'var(--bg)',
               color: p.mine ? 'var(--brand)' : 'var(--text-ter)',
             }}>
-              {p.mine ? 'MINE' : 'CAT'}
+              {p.mine ? t('products.tagMine') : t('products.tagCatalog')}
             </span>
             {p.mine && (
               <div style={{ display: 'flex', gap: 4 }}>
                 <button onClick={() => openEdit(p)} style={iconBtnStyle}>
                   <IconEdit color="var(--text-ter)" size={16} />
                 </button>
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(p.id); }} style={iconBtnStyle}>
+                <button onClick={() => { if (confirm(t('common.delete') + '?')) deleteMut.mutate(p.id); }} style={iconBtnStyle}>
                   <IconTrash color="var(--danger)" size={16} />
                 </button>
               </div>
@@ -127,18 +135,18 @@ export default function ProductsPage() {
       </Card>
 
       {modal && (
-        <Modal title={modal === 'new' ? 'New product' : 'Edit product'} onClose={() => setModal(null)} maxWidth={440}>
+        <Modal title={modal === 'new' ? t('products.newProduct') : t('products.editProduct')} onClose={() => setModal(null)} maxWidth={440}>
           <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <Input label="Name" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
+            <Input label={t('common.name')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <Input label="Calories (per 100g)" type="number" min={0} value={form.kcal} onChange={e => setForm(f => ({ ...f, kcal: e.target.value }))} />
-              <Input label="Protein (g)" type="number" min={0} value={form.protein} onChange={e => setForm(f => ({ ...f, protein: e.target.value }))} />
-              <Input label="Fat (g)" type="number" min={0} value={form.fat} onChange={e => setForm(f => ({ ...f, fat: e.target.value }))} />
-              <Input label="Carbs (g)" type="number" min={0} value={form.carbs} onChange={e => setForm(f => ({ ...f, carbs: e.target.value }))} />
+              <Input label={t('products.caloriesPer100g')} type="number" min={0} value={form.kcal} onChange={e => setForm(f => ({ ...f, kcal: e.target.value }))} />
+              <Input label={t('products.proteinG')} type="number" min={0} value={form.protein} onChange={e => setForm(f => ({ ...f, protein: e.target.value }))} />
+              <Input label={t('products.fatG')} type="number" min={0} value={form.fat} onChange={e => setForm(f => ({ ...f, fat: e.target.value }))} />
+              <Input label={t('products.carbsG')} type="number" min={0} value={form.carbs} onChange={e => setForm(f => ({ ...f, carbs: e.target.value }))} />
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <Button variant="secondary" onClick={() => setModal(null)}>Cancel</Button>
-              <Button onClick={save} disabled={!form.name || createMut.isPending || updateMut.isPending}>Save</Button>
+              <Button variant="secondary" onClick={() => setModal(null)}>{t('common.cancel')}</Button>
+              <Button onClick={save} disabled={!form.name || createMut.isPending || updateMut.isPending}>{t('common.save')}</Button>
             </div>
           </div>
         </Modal>

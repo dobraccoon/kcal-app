@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../api';
-import { today, shiftDate, dateLabel, fmt, MEAL_LABELS } from '../utils/format';
+import { today, shiftDate, dateLabel, fmt } from '../utils/format';
 import type { Meal } from '../types';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -12,6 +13,7 @@ import AddMealModal from '../components/AddMealModal';
 import { IconPlus, IconEdit, IconTrash, IconChevLeft, IconChevRight } from '../components/ui/Icons';
 
 export default function StatsPage() {
+  const { t } = useTranslation();
   const [date, setDate] = useState(today());
   const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
   const qc = useQueryClient();
@@ -41,12 +43,12 @@ export default function StatsPage() {
       {/* Date navigation */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>Statistics</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('stats.title')}</div>
           <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {date !== todayStr && (
-            <Button variant="secondary" size="sm" onClick={() => setDate(todayStr)}>Today</Button>
+            <Button variant="secondary" size="sm" onClick={() => setDate(todayStr)}>{t('common.today')}</Button>
           )}
           <input
             type="date"
@@ -62,18 +64,18 @@ export default function StatsPage() {
             <IconChevRight color="var(--text-sec)" size={16} />
           </button>
           <Button size="sm" onClick={() => setAddModal({})}>
-            <IconPlus color="#fff" size={14} /> Add
+            <IconPlus color="#fff" size={14} /> {t('common.add')}
           </Button>
         </div>
       </div>
 
       <Card style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
         <ProgressRing value={totals.kcal} max={limit || 2000} size={120} stroke={10} over={over}
-          label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : 'kcal'} />
+          label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <MacroBar label="Protein" value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
-          <MacroBar label="Fat" value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
-          <MacroBar label="Carbs" value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
+          <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
+          <MacroBar label={t('macros.fat')} value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
+          <MacroBar label={t('macros.carbs')} value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
         </div>
       </Card>
 
@@ -84,8 +86,8 @@ export default function StatsPage() {
               <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
             </svg>
           </div>
-          <div style={{ fontWeight: 600 }}>No meals logged for this day</div>
-          <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4 }}>Add meals using the button above</div>
+          <div style={{ fontWeight: 600 }}>{t('stats.noMeals')}</div>
+          <div style={{ fontSize: 13, color: 'var(--text-sec)', marginTop: 4 }}>{t('stats.noMealsHint')}</div>
         </Card>
       ) : (
         ['breakfast', 'lunch', 'dinner', 'snack'].map(type => {
@@ -115,7 +117,7 @@ export default function StatsPage() {
                   <button onClick={() => setAddModal({ meal })} style={iconBtnStyle}>
                     <IconEdit color="var(--text-ter)" size={16} />
                   </button>
-                  <button onClick={() => { if (confirm('Delete?')) deleteMutation.mutate(meal.id); }} style={iconBtnStyle}>
+                  <button onClick={() => { if (confirm(t('common.delete') + '?')) deleteMutation.mutate(meal.id); }} style={iconBtnStyle}>
                     <IconTrash color="var(--danger)" size={16} />
                   </button>
                 </div>

@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 const MEAL_COLORS: Record<string, string> = {
   breakfast: '#F0B87A',
@@ -7,16 +8,10 @@ const MEAL_COLORS: Record<string, string> = {
   snack: '#B88AC4',
 };
 
-const MEAL_LABELS: Record<string, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-  snack: 'Snack',
-};
-
 interface Props { type: string; size?: 'sm' | 'md'; }
 
 export default function MealChip({ type, size = 'md' }: Props) {
+  const { t } = useTranslation();
   const c = MEAL_COLORS[type] ?? '#9A968D';
   const sm = size === 'sm';
   return (
@@ -27,7 +22,7 @@ export default function MealChip({ type, size = 'md' }: Props) {
     }]}>
       <View style={[s.dot, { backgroundColor: c }]} />
       <Text style={[s.label, { fontSize: sm ? 11 : 12 }]}>
-        {MEAL_LABELS[type] ?? type}
+        {t(`meals.${type}`)}
       </Text>
     </View>
   );

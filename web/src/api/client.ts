@@ -7,6 +7,7 @@ export const api = axios.create({
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('kcal_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['Accept-Language'] = localStorage.getItem('kcal_lang') || 'en';
   return config;
 });
 

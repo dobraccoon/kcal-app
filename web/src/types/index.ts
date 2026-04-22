@@ -80,6 +80,7 @@ export interface Profile {
   proteinGoal: number | null;
   fatGoal: number | null;
   carbsGoal: number | null;
+  language: string;
 }
 
 export interface ImportResult {

@@ -3,6 +3,7 @@ package com.kcal.service;
 import com.kcal.dto.meal.ImportResultDto;
 import com.kcal.dto.meal.MealItemRequest;
 import com.kcal.dto.meal.MealRequest;
+import com.kcal.config.LocaleHolder;
 import com.kcal.entity.Meal;
 import com.kcal.entity.User;
 import com.kcal.repository.MealRepository;
@@ -87,7 +88,9 @@ public class CsvService {
                     // Find product by name (catalog first, then user's)
                     var products = productRepository.findAllAccessible(user.getId(), name);
                     var matchOpt = products.stream()
-                            .filter(p -> p.getName().equalsIgnoreCase(name)).findFirst();
+                            .filter(p -> p.getName().equalsIgnoreCase(name)
+                                    || (p.getNameRu() != null && p.getNameRu().equalsIgnoreCase(name)))
+                            .findFirst();
                     if (matchOpt.isEmpty()) { errors.add("Line " + lineNum + ": product not found: " + name); continue; }
 
                     var product = matchOpt.get();
@@ -115,7 +118,7 @@ public class CsvService {
                         item.setMeal(targetMeal);
                         item.setKind("product");
                         item.setReferenceId(product.getId());
-                        item.setName(product.getName());
+                        item.setName(product.getLocalizedName(LocaleHolder.get()));
                         item.setGrams(grams);
                         item.setKcalPer100(product.getKcal());
                         item.setProteinPer100(product.getProtein());
