@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const base = import.meta.env.BASE_URL || '/';
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: import.meta.env.VITE_API_URL || `${base}api`,
 });
 
 api.interceptors.request.use((config) => {
@@ -16,7 +18,8 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem('kcal_token');
-      window.location.href = '/auth';
+      const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+      window.location.href = `${basePath}/auth`;
     }
     return Promise.reject(err);
   }
