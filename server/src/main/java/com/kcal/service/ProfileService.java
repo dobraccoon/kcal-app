@@ -29,7 +29,7 @@ public class ProfileService {
         UserProfile profile = profileRepository.findByUserId(user.getId())
                 .orElse(UserProfile.builder().user(user).build());
         profile.setCalorieLimit(req.calorieLimit());
-        profile.setBodyWeight(req.bodyWeight());
+        profile.setLeanBodyMass(req.leanBodyMass());
         profile.setProteinPerKg(req.proteinPerKg());
         profile.setFatPerKg(req.fatPerKg());
         profile.setCarbsPerKg(req.carbsPerKg());
@@ -38,7 +38,7 @@ public class ProfileService {
     }
 
     private ProfileDto toDto(User user, UserProfile p) {
-        BigDecimal w = p.getBodyWeight();
+        BigDecimal w = p.getLeanBodyMass();
         BigDecimal proteinGoal = calc(w, p.getProteinPerKg());
         BigDecimal fatGoal = calc(w, p.getFatPerKg());
         BigDecimal carbsGoal = calc(w, p.getCarbsPerKg());

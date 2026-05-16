@@ -6,7 +6,7 @@ public record ProfileDto(
         Long id,
         String email,
         Integer calorieLimit,
-        BigDecimal bodyWeight,
+        BigDecimal leanBodyMass,
         BigDecimal proteinPerKg,
         BigDecimal fatPerKg,
         BigDecimal carbsPerKg,

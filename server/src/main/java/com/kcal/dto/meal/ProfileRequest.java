@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 public record ProfileRequest(
         @Min(0) Integer calorieLimit,
-        @DecimalMin("0") BigDecimal bodyWeight,
+        @DecimalMin("0") BigDecimal leanBodyMass,
         @DecimalMin("0") BigDecimal proteinPerKg,
         @DecimalMin("0") BigDecimal fatPerKg,
         @DecimalMin("0") BigDecimal carbsPerKg,

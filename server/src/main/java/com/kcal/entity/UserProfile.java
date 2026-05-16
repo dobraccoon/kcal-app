@@ -22,8 +22,8 @@ public class UserProfile {
     @Column(name = "calorie_limit")
     private Integer calorieLimit;
 
-    @Column(name = "body_weight", precision = 6, scale = 2)
-    private BigDecimal bodyWeight;
+    @Column(name = "lean_body_mass", precision = 6, scale = 2)
+    private BigDecimal leanBodyMass;
 
     @Column(name = "protein_per_kg", precision = 5, scale = 2)
     private BigDecimal proteinPerKg;

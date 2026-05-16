@@ -24,7 +24,7 @@ export interface Meal {
   totalKcal: number; totalProtein: number; totalFat: number; totalCarbs: number;
 }
 export interface Profile {
-  id: number; email: string; calorieLimit: number | null; bodyWeight: number | null;
+  id: number; email: string; calorieLimit: number | null; leanBodyMass: number | null;
   proteinPerKg: number | null; fatPerKg: number | null; carbsPerKg: number | null;
   proteinGoal: number | null; fatGoal: number | null; carbsGoal: number | null;
   language: string;

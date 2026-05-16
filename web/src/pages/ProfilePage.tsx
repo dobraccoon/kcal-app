@@ -21,7 +21,7 @@ export default function ProfilePage() {
 
   const [form, setForm] = useState({
     calorieLimit: '',
-    bodyWeight: '',
+    leanBodyMass: '',
     proteinPerKg: '',
     fatPerKg: '',
     carbsPerKg: '',
@@ -35,7 +35,7 @@ export default function ProfilePage() {
     if (profile) {
       setForm({
         calorieLimit: profile.calorieLimit != null ? String(profile.calorieLimit) : '',
-        bodyWeight: profile.bodyWeight != null ? String(profile.bodyWeight) : '',
+        leanBodyMass: profile.leanBodyMass != null ? String(profile.leanBodyMass) : '',
         proteinPerKg: profile.proteinPerKg != null ? String(profile.proteinPerKg) : '',
         fatPerKg: profile.fatPerKg != null ? String(profile.fatPerKg) : '',
         carbsPerKg: profile.carbsPerKg != null ? String(profile.carbsPerKg) : '',
@@ -59,7 +59,7 @@ export default function ProfilePage() {
   const updateMut = useMutation({
     mutationFn: () => updateProfile({
       calorieLimit: form.calorieLimit ? Number(form.calorieLimit) : null,
-      bodyWeight: form.bodyWeight ? Number(form.bodyWeight) : null,
+      leanBodyMass: form.leanBodyMass ? Number(form.leanBodyMass) : null,
       proteinPerKg: form.proteinPerKg ? Number(form.proteinPerKg) : null,
       fatPerKg: form.fatPerKg ? Number(form.fatPerKg) : null,
       carbsPerKg: form.carbsPerKg ? Number(form.carbsPerKg) : null,
@@ -85,10 +85,10 @@ export default function ProfilePage() {
     if (file) { setImportResult(null); importMut.mutate(file); }
   };
 
-  const goals = profile && profile.bodyWeight && profile.proteinPerKg ? {
-    protein: Number(profile.bodyWeight) * Number(profile.proteinPerKg),
-    fat: Number(profile.bodyWeight) * Number(profile.fatPerKg || 0),
-    carbs: Number(profile.bodyWeight) * Number(profile.carbsPerKg || 0),
+  const goals = profile && profile.leanBodyMass && profile.proteinPerKg ? {
+    protein: Number(profile.leanBodyMass) * Number(profile.proteinPerKg),
+    fat: Number(profile.leanBodyMass) * Number(profile.fatPerKg || 0),
+    carbs: Number(profile.leanBodyMass) * Number(profile.carbsPerKg || 0),
   } : null;
 
   return (
@@ -174,7 +174,7 @@ export default function ProfilePage() {
         <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('profile.macroGoals')}</h3>
         <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>{t('profile.macroGoalsHint')}</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, maxWidth: 400 }}>
-          <Input label={t('profile.bodyWeight')} type="number" min={0} value={form.bodyWeight} onChange={e => setForm(f => ({ ...f, bodyWeight: e.target.value }))} />
+          <Input label={t('profile.leanBodyMass')} type="number" min={0} value={form.leanBodyMass} onChange={e => setForm(f => ({ ...f, leanBodyMass: e.target.value }))} />
           <div />
           <Input label={t('profile.proteinPerKg')} type="number" min={0} step={0.1} value={form.proteinPerKg} onChange={e => setForm(f => ({ ...f, proteinPerKg: e.target.value }))} />
           <Input label={t('profile.fatPerKg')} type="number" min={0} step={0.1} value={form.fatPerKg} onChange={e => setForm(f => ({ ...f, fatPerKg: e.target.value }))} />

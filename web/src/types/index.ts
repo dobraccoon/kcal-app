@@ -73,7 +73,7 @@ export interface Profile {
   id: number;
   email: string;
   calorieLimit: number | null;
-  bodyWeight: number | null;
+  leanBodyMass: number | null;
   proteinPerKg: number | null;
   fatPerKg: number | null;
   carbsPerKg: number | null;

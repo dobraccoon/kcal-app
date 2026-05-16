@@ -21,7 +21,7 @@ export default function ProfileScreen() {
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
 
   const [calorieLimit, setCalorieLimit] = useState('');
-  const [bodyWeight, setBodyWeight] = useState('');
+  const [leanBodyMass, setLeanBodyMass] = useState('');
   const [proteinPerKg, setProteinPerKg] = useState('');
   const [fatPerKg, setFatPerKg] = useState('');
   const [carbsPerKg, setCarbsPerKg] = useState('');
@@ -30,7 +30,7 @@ export default function ProfileScreen() {
   useEffect(() => {
     if (profile) {
       setCalorieLimit(profile.calorieLimit != null ? String(profile.calorieLimit) : '');
-      setBodyWeight(profile.bodyWeight != null ? String(profile.bodyWeight) : '');
+      setLeanBodyMass(profile.leanBodyMass != null ? String(profile.leanBodyMass) : '');
       setProteinPerKg(profile.proteinPerKg != null ? String(profile.proteinPerKg) : '');
       setFatPerKg(profile.fatPerKg != null ? String(profile.fatPerKg) : '');
       setCarbsPerKg(profile.carbsPerKg != null ? String(profile.carbsPerKg) : '');
@@ -53,7 +53,7 @@ export default function ProfileScreen() {
   const updateMut = useMutation({
     mutationFn: () => updateProfile({
       calorieLimit: calorieLimit ? Number(calorieLimit) : null,
-      bodyWeight: bodyWeight ? Number(bodyWeight) : null,
+      leanBodyMass: leanBodyMass ? Number(leanBodyMass) : null,
       proteinPerKg: proteinPerKg ? Number(proteinPerKg) : null,
       fatPerKg: fatPerKg ? Number(fatPerKg) : null,
       carbsPerKg: carbsPerKg ? Number(carbsPerKg) : null,
@@ -67,9 +67,9 @@ export default function ProfileScreen() {
     router.replace('/auth');
   };
 
-  const proteinGoal = bodyWeight && proteinPerKg ? Number(bodyWeight) * Number(proteinPerKg) : null;
-  const fatGoal = bodyWeight && fatPerKg ? Number(bodyWeight) * Number(fatPerKg) : null;
-  const carbsGoal = bodyWeight && carbsPerKg ? Number(bodyWeight) * Number(carbsPerKg) : null;
+  const proteinGoal = leanBodyMass && proteinPerKg ? Number(leanBodyMass) * Number(proteinPerKg) : null;
+  const fatGoal = leanBodyMass && fatPerKg ? Number(leanBodyMass) * Number(fatPerKg) : null;
+  const carbsGoal = leanBodyMass && carbsPerKg ? Number(leanBodyMass) * Number(carbsPerKg) : null;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={s.scroll}>
@@ -129,8 +129,8 @@ export default function ProfileScreen() {
       <View style={s.card}>
         <Text style={s.cardTitle}>{t('profile.macroGoals')}</Text>
         <Text style={s.cardSub}>{t('profile.macroGoalsHint')}</Text>
-        <TextInput style={s.input} keyboardType="numeric" placeholder={t('profile.bodyWeight')}
-          placeholderTextColor={c.textTer} value={bodyWeight} onChangeText={setBodyWeight} />
+        <TextInput style={s.input} keyboardType="numeric" placeholder={t('profile.leanBodyMass')}
+          placeholderTextColor={c.textTer} value={leanBodyMass} onChangeText={setLeanBodyMass} />
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
           <View style={{ flex: 1 }}>
             <Text style={s.inputLabel}>{t('profile.proteinPerKg')}</Text>
