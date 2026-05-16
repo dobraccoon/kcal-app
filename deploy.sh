@@ -12,22 +12,29 @@ ssh_cmd() {
   ssh "${SSH_TARGET}" "$@"
 }
 
-install_nginx_conf() {
-  echo "==> Checking nginx config for /kcal..."
-  if ssh_cmd "grep -rq 'kcal.conf' /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null"; then
-    echo "    Nginx include already configured. Reloading..."
-    ssh_cmd "sudo systemctl reload nginx 2>/dev/null || true"
-  else
+# For commands requiring sudo (allocates TTY for password prompt)
+ssh_sudo() {
+  ssh -t "${SSH_TARGET}" "$@"
+}
+
+setup_host_nginx() {
+  echo "==> Setting up host nginx..."
+
+  # Install nginx if not present
+  ssh_sudo "which nginx >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq nginx)"
+
+  # Remove default site, symlink our config, test and reload
+  ssh_sudo "sudo rm -f /etc/nginx/sites-enabled/default && sudo ln -sf ${REMOTE_DIR}/nginx/kcal.conf /etc/nginx/sites-enabled/kcal.conf && sudo nginx -t && sudo systemctl reload nginx"
+  echo "    Host nginx configured and reloaded."
+
+  # Check if skincare-web is still on port 80
+  if ssh_cmd "docker ps --format '{{.Names}} {{.Ports}}' | grep -q 'skincare-web.*0.0.0.0:80'"; then
     echo ""
-    echo "    ┌─────────────────────────────────────────────────────────────┐"
-    echo "    │ FIRST-TIME SETUP: Add this line inside your server {} block │"
-    echo "    │ in /etc/nginx/sites-enabled/default (or your site config):  │"
-    echo "    │                                                             │"
-    echo "    │   include ${REMOTE_DIR}/nginx/kcal.conf;                    │"
-    echo "    │                                                             │"
-    echo "    │ Then run:                                                   │"
-    echo "    │   sudo nginx -t && sudo systemctl reload nginx              │"
-    echo "    └─────────────────────────────────────────────────────────────┘"
+    echo "    WARNING: skincare-web is still bound to port 80!"
+    echo "    You must change it to port 3080 for host nginx to work."
+    echo "    Update skincare docker-compose: ports '3080:80' instead of '80:80'"
+    echo "    Then restart skincare containers."
+    echo ""
   fi
 }
 
@@ -64,20 +71,28 @@ case "${1:-deploy}" in
     echo "==> Cleaning up old images..."
     ssh_cmd "docker image prune -f || true"
 
-    install_nginx_conf
+    setup_host_nginx
 
     echo ""
     echo "==> Deploy complete!"
     echo "    UI:  http://${REMOTE_HOST}/kcal"
-    echo "    API: http://${REMOTE_HOST}:8083/api"
+    echo "    API: http://${REMOTE_HOST}/kcal/api"
+    ;;
+
+  nginx)
+    echo "==> Syncing nginx config only..."
+    rsync -az ./nginx/ "${SSH_TARGET}:${REMOTE_DIR}/nginx/"
+    setup_host_nginx
+    echo "==> Done."
     ;;
 
   *)
-    echo "Usage: ./deploy.sh [deploy|start|stop]"
+    echo "Usage: ./deploy.sh [deploy|start|stop|nginx]"
     echo ""
     echo "  deploy  - Full deploy: sync, rebuild, restart (default)"
     echo "  start   - Start existing containers"
     echo "  stop    - Stop running containers"
+    echo "  nginx   - Update and reload host nginx config only"
     exit 1
     ;;
 esac
