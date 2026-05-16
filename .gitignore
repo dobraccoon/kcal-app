@@ -28,14 +28,8 @@ server/mvnw.cmd
 # Node
 node_modules/
 web/node_modules/
-mobile/node_modules/
 web/dist/
 web/.env.local
-
-# Expo
-mobile/.expo/
-mobile/dist/
-mobile/.env
 
 # Environment files
 .env
