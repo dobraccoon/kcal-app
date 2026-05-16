@@ -15,7 +15,7 @@ public interface DishRepository extends JpaRepository<Dish, Long> {
         LEFT JOIN FETCH d.ingredients i
         LEFT JOIN FETCH i.product
         WHERE d.user.id = :userId
-          AND (:search IS NULL OR LOWER(d.name) LIKE LOWER(CONCAT('%', :search, '%')))
+          AND (:search = '' OR LOWER(d.name) LIKE LOWER(CONCAT('%', :search, '%')))
         ORDER BY d.name ASC
         """)
     List<Dish> findByUser(@Param("userId") Long userId, @Param("search") String search);

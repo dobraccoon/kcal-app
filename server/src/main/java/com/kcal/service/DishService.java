@@ -28,7 +28,7 @@ public class DishService {
     private final ProductRepository productRepository;
 
     public List<DishDto> getAll(User user, String search) {
-        String q = (search == null || search.isBlank()) ? null : search;
+        String q = (search == null || search.isBlank()) ? "" : search;
         return dishRepository.findByUser(user.getId(), q).stream()
                 .map(this::toDto).toList();
     }

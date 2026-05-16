@@ -22,7 +22,7 @@ public class ProductService {
     private final ProductRepository productRepository;
 
     public List<ProductDto> getAll(User user, String search, String source) {
-        String q = (search == null || search.isBlank()) ? null : search;
+        String q = (search == null || search.isBlank()) ? "" : search;
         List<Product> products = switch (source == null ? "all" : source) {
             case "catalog" -> productRepository.findCatalog(q);
             case "mine" -> productRepository.findByUser(user.getId(), q);
