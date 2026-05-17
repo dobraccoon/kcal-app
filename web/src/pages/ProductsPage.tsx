@@ -62,15 +62,15 @@ export default function ProductsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('products.title')}</h1>
         <Button onClick={openNew}>
           <IconPlus color="#fff" size={16} /> {t('products.newProduct')}
         </Button>
       </div>
 
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 200, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
           <IconSearch color="var(--text-ter)" size={16} />
           <input
             placeholder={t('products.searchPlaceholder')}
@@ -79,17 +79,24 @@ export default function ProductsPage() {
             style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
           />
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {(['all', 'catalog', 'mine'] as const).map(t2 => (
-            <button key={t2} onClick={() => setTab(t2)} style={{
-              padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-              background: tab === t2 ? 'var(--brand-light)' : 'var(--bg)',
-              color: tab === t2 ? 'var(--brand)' : 'var(--text-sec)',
-            }}>
-              {tabLabels[t2]}
-            </button>
-          ))}
-        </div>
+        <button className="mobile-only" onClick={openNew} style={{
+          width: 42, height: 42, borderRadius: 10, border: 'none',
+          background: 'var(--brand)', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+        }}>
+          <IconPlus color="#fff" size={20} />
+        </button>
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {(['all', 'catalog', 'mine'] as const).map(t2 => (
+          <button key={t2} onClick={() => setTab(t2)} style={{
+            padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+            background: tab === t2 ? 'var(--brand-light)' : 'var(--bg)',
+            color: tab === t2 ? 'var(--brand)' : 'var(--text-sec)',
+          }}>
+            {tabLabels[t2]}
+          </button>
+        ))}
       </div>
 
       <Card>
