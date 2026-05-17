@@ -9,6 +9,7 @@ import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
+import NumericInput from '../components/ui/NumericInput';
 import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
 
 interface IngRow { productId: number; productName: string; grams: number; }
@@ -131,9 +132,11 @@ export default function DishesPage() {
               {ingredients.map((ing, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                   <div style={{ flex: 1, fontSize: 14 }}>{ing.productName}</div>
-                  <input type="number" min={1} value={ing.grams}
-                    onChange={e => setIngredients(r => r.map((x, j) => j === i ? { ...x, grams: Number(e.target.value) } : x))}
-                    style={{ width: 70, padding: '6px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, textAlign: 'center', color: 'var(--text)', background: 'var(--card)', fontFamily: 'inherit' }}
+                  <NumericInput
+                    value={ing.grams}
+                    min={1}
+                    onChange={v => setIngredients(r => r.map((x, j) => j === i ? { ...x, grams: v } : x))}
+                    style={{ width: 70, padding: '6px', textAlign: 'center' }}
                   />
                   <span style={{ fontSize: 12, color: 'var(--text-sec)' }}>g</span>
                   <button onClick={() => setIngredients(r => r.filter((_, j) => j !== i))} style={{ border: 'none', background: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>

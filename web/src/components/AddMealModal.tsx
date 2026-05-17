@@ -7,6 +7,7 @@ import Modal from './ui/Modal';
 import Button from './ui/Button';
 import Input from './ui/Input';
 import { fmt } from '../utils/format';
+import NumericInput from './ui/NumericInput';
 import { IconSearch, IconTrash } from './ui/Icons';
 
 const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
@@ -102,11 +103,11 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
-                  type="number" min={1} step={1}
+                <NumericInput
                   value={row.grams}
-                  onChange={e => setRows(r => r.map((x, j) => j === i ? { ...x, grams: Number(e.target.value) } : x))}
-                  style={{ width: 70, padding: '6px 8px', border: '1px solid var(--border)', borderRadius: 8, fontSize: 14, textAlign: 'center' }}
+                  min={1}
+                  onChange={v => setRows(r => r.map((x, j) => j === i ? { ...x, grams: v } : x))}
+                  style={{ width: 70, padding: '6px 8px', textAlign: 'center' }}
                 />
                 <span style={{ fontSize: 12, color: 'var(--text-sec)' }}>g</span>
               </div>

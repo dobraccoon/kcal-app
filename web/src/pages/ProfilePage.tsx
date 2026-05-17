@@ -5,6 +5,7 @@ import { getProfile, updateProfile, exportCsv, importCsv } from '../api';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import NumericInput from '../components/ui/NumericInput';
 import { fmt } from '../utils/format';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
@@ -19,12 +20,18 @@ export default function ProfilePage() {
   const qc = useQueryClient();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
 
-  const [form, setForm] = useState({
-    calorieLimit: '',
-    leanBodyMass: '',
-    proteinPerKg: '',
-    fatPerKg: '',
-    carbsPerKg: '',
+  const [form, setForm] = useState<{
+    calorieLimit: number | null;
+    leanBodyMass: number | null;
+    proteinPerKg: number | null;
+    fatPerKg: number | null;
+    carbsPerKg: number | null;
+  }>({
+    calorieLimit: null,
+    leanBodyMass: null,
+    proteinPerKg: null,
+    fatPerKg: null,
+    carbsPerKg: null,
   });
   const [language, setLanguage] = useState(i18n.language);
   const [exportFrom, setExportFrom] = useState('');
@@ -34,11 +41,11 @@ export default function ProfilePage() {
   useEffect(() => {
     if (profile) {
       setForm({
-        calorieLimit: profile.calorieLimit != null ? String(profile.calorieLimit) : '',
-        leanBodyMass: profile.leanBodyMass != null ? String(profile.leanBodyMass) : '',
-        proteinPerKg: profile.proteinPerKg != null ? String(profile.proteinPerKg) : '',
-        fatPerKg: profile.fatPerKg != null ? String(profile.fatPerKg) : '',
-        carbsPerKg: profile.carbsPerKg != null ? String(profile.carbsPerKg) : '',
+        calorieLimit: profile.calorieLimit ?? null,
+        leanBodyMass: profile.leanBodyMass ?? null,
+        proteinPerKg: profile.proteinPerKg ?? null,
+        fatPerKg: profile.fatPerKg ?? null,
+        carbsPerKg: profile.carbsPerKg ?? null,
       });
       if (profile.language) {
         setLanguage(profile.language);
@@ -58,11 +65,11 @@ export default function ProfilePage() {
 
   const updateMut = useMutation({
     mutationFn: () => updateProfile({
-      calorieLimit: form.calorieLimit ? Number(form.calorieLimit) : null,
-      leanBodyMass: form.leanBodyMass ? Number(form.leanBodyMass) : null,
-      proteinPerKg: form.proteinPerKg ? Number(form.proteinPerKg) : null,
-      fatPerKg: form.fatPerKg ? Number(form.fatPerKg) : null,
-      carbsPerKg: form.carbsPerKg ? Number(form.carbsPerKg) : null,
+      calorieLimit: form.calorieLimit,
+      leanBodyMass: form.leanBodyMass,
+      proteinPerKg: form.proteinPerKg,
+      fatPerKg: form.fatPerKg,
+      carbsPerKg: form.carbsPerKg,
       language,
     }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['profile'] }),
@@ -85,10 +92,10 @@ export default function ProfilePage() {
     if (file) { setImportResult(null); importMut.mutate(file); }
   };
 
-  const goals = profile && profile.leanBodyMass && profile.proteinPerKg ? {
-    protein: Number(profile.leanBodyMass) * Number(profile.proteinPerKg),
-    fat: Number(profile.leanBodyMass) * Number(profile.fatPerKg || 0),
-    carbs: Number(profile.leanBodyMass) * Number(profile.carbsPerKg || 0),
+  const goals = form.leanBodyMass && form.proteinPerKg ? {
+    protein: form.leanBodyMass * form.proteinPerKg,
+    fat: form.leanBodyMass * (form.fatPerKg || 0),
+    carbs: form.leanBodyMass * (form.carbsPerKg || 0),
   } : null;
 
   return (
@@ -156,16 +163,16 @@ export default function ProfilePage() {
       <Card style={{ padding: 20 }}>
         <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 14 }}>{t('profile.dailyCalorieLimit')}</h3>
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
-          <Input
+          <NumericInput
             label={t('profile.calorieLimit')}
-            type="number"
+            nullable
             min={0}
             placeholder={t('profile.notSet')}
             value={form.calorieLimit}
-            onChange={e => setForm(f => ({ ...f, calorieLimit: e.target.value }))}
+            onChange={v => setForm(f => ({ ...f, calorieLimit: v }))}
             style={{ maxWidth: 200 }}
           />
-          <Button variant="secondary" size="sm" onClick={() => setForm(f => ({ ...f, calorieLimit: '' }))}>{t('common.clear')}</Button>
+          <Button variant="secondary" size="sm" onClick={() => setForm(f => ({ ...f, calorieLimit: null }))}>{t('common.clear')}</Button>
         </div>
       </Card>
 
@@ -174,11 +181,11 @@ export default function ProfilePage() {
         <h3 style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t('profile.macroGoals')}</h3>
         <p style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 14 }}>{t('profile.macroGoalsHint')}</p>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, maxWidth: 400 }}>
-          <Input label={t('profile.leanBodyMass')} type="number" min={0} value={form.leanBodyMass} onChange={e => setForm(f => ({ ...f, leanBodyMass: e.target.value }))} />
+          <NumericInput label={t('profile.leanBodyMass')} nullable min={0} value={form.leanBodyMass} onChange={v => setForm(f => ({ ...f, leanBodyMass: v }))} />
           <div />
-          <Input label={t('profile.proteinPerKg')} type="number" min={0} step={0.1} value={form.proteinPerKg} onChange={e => setForm(f => ({ ...f, proteinPerKg: e.target.value }))} />
-          <Input label={t('profile.fatPerKg')} type="number" min={0} step={0.1} value={form.fatPerKg} onChange={e => setForm(f => ({ ...f, fatPerKg: e.target.value }))} />
-          <Input label={t('profile.carbsPerKg')} type="number" min={0} step={0.1} value={form.carbsPerKg} onChange={e => setForm(f => ({ ...f, carbsPerKg: e.target.value }))} />
+          <NumericInput label={t('profile.proteinPerKg')} nullable decimal min={0} value={form.proteinPerKg} onChange={v => setForm(f => ({ ...f, proteinPerKg: v }))} />
+          <NumericInput label={t('profile.fatPerKg')} nullable decimal min={0} value={form.fatPerKg} onChange={v => setForm(f => ({ ...f, fatPerKg: v }))} />
+          <NumericInput label={t('profile.carbsPerKg')} nullable decimal min={0} value={form.carbsPerKg} onChange={v => setForm(f => ({ ...f, carbsPerKg: v }))} />
         </div>
         {goals && (
           <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg)', borderRadius: 10, fontSize: 13, display: 'flex', gap: 16 }}>

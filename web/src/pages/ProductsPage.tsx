@@ -9,10 +9,11 @@ import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
+import NumericInput from '../components/ui/NumericInput';
 import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
 
-interface FormState { name: string; kcal: string; protein: string; fat: string; carbs: string; }
-const empty: FormState = { name: '', kcal: '', protein: '', fat: '', carbs: '' };
+interface FormState { name: string; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; }
+const empty: FormState = { name: '', kcal: null, protein: null, fat: null, carbs: null };
 
 export default function ProductsPage() {
   const { t } = useTranslation();
@@ -28,12 +29,12 @@ export default function ProductsPage() {
   });
 
   const createMut = useMutation({
-    mutationFn: () => createProduct({ name: form.name, kcal: +form.kcal, protein: +form.protein, fat: +form.fat, carbs: +form.carbs }),
+    mutationFn: () => createProduct({ name: form.name, kcal: form.kcal || 0, protein: form.protein || 0, fat: form.fat || 0, carbs: form.carbs || 0 }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['products'] }); setModal(null); },
   });
 
   const updateMut = useMutation({
-    mutationFn: (id: number) => updateProduct(id, { name: form.name, kcal: +form.kcal, protein: +form.protein, fat: +form.fat, carbs: +form.carbs }),
+    mutationFn: (id: number) => updateProduct(id, { name: form.name, kcal: form.kcal || 0, protein: form.protein || 0, fat: form.fat || 0, carbs: form.carbs || 0 }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['products'] }); setModal(null); },
   });
 
@@ -44,7 +45,7 @@ export default function ProductsPage() {
 
   const openNew = () => { setForm(empty); setModal('new'); };
   const openEdit = (p: Product) => {
-    setForm({ name: p.name, kcal: String(p.kcal), protein: String(p.protein), fat: String(p.fat), carbs: String(p.carbs) });
+    setForm({ name: p.name, kcal: p.kcal, protein: p.protein, fat: p.fat, carbs: p.carbs });
     setModal(p);
   };
 
@@ -139,10 +140,10 @@ export default function ProductsPage() {
           <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <Input label={t('common.name')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <Input label={t('products.caloriesPer100g')} type="number" min={0} value={form.kcal} onChange={e => setForm(f => ({ ...f, kcal: e.target.value }))} />
-              <Input label={t('products.proteinG')} type="number" min={0} value={form.protein} onChange={e => setForm(f => ({ ...f, protein: e.target.value }))} />
-              <Input label={t('products.fatG')} type="number" min={0} value={form.fat} onChange={e => setForm(f => ({ ...f, fat: e.target.value }))} />
-              <Input label={t('products.carbsG')} type="number" min={0} value={form.carbs} onChange={e => setForm(f => ({ ...f, carbs: e.target.value }))} />
+              <NumericInput label={t('products.caloriesPer100g')} nullable decimal min={0} value={form.kcal} onChange={v => setForm(f => ({ ...f, kcal: v }))} />
+              <NumericInput label={t('products.proteinG')} nullable decimal min={0} value={form.protein} onChange={v => setForm(f => ({ ...f, protein: v }))} />
+              <NumericInput label={t('products.fatG')} nullable decimal min={0} value={form.fat} onChange={v => setForm(f => ({ ...f, fat: v }))} />
+              <NumericInput label={t('products.carbsG')} nullable decimal min={0} value={form.carbs} onChange={v => setForm(f => ({ ...f, carbs: v }))} />
             </div>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <Button variant="secondary" onClick={() => setModal(null)}>{t('common.cancel')}</Button>
