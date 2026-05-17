@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getDishes, getProducts, createDish, updateDish, deleteDish } from '../api';
@@ -54,6 +54,13 @@ export default function DishesPage() {
     else if (modal && typeof modal === 'object') updateMut.mutate(modal.id);
   };
 
+  // Listen for FAB event from mobile tab bar
+  useEffect(() => {
+    const handler = () => openNew();
+    window.addEventListener('kcal-open-add-dish', handler);
+    return () => window.removeEventListener('kcal-open-add-dish', handler);
+  }, []);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -63,23 +70,14 @@ export default function DishesPage() {
         </Button>
       </div>
 
-      <div style={{ display: 'flex', gap: 8 }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
-          <IconSearch color="var(--text-ter)" size={16} />
-          <input
-            placeholder={t('dishes.searchPlaceholder')}
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
-          />
-        </div>
-        <button className="mobile-only" onClick={openNew} style={{
-          width: 42, height: 42, borderRadius: 10, border: 'none',
-          background: 'var(--brand)', cursor: 'pointer',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-        }}>
-          <IconPlus color="#fff" size={20} />
-        </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+        <IconSearch color="var(--text-ter)" size={16} />
+        <input
+          placeholder={t('dishes.searchPlaceholder')}
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
+        />
       </div>
 
       {dishes.length === 0 && (

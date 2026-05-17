@@ -28,7 +28,8 @@ export default function Layout() {
   const pageTitle = ROUTE_TITLES[location.pathname] || 'nav.dashboard';
 
   const handleFab = () => {
-    window.dispatchEvent(new CustomEvent('kcal-open-add-meal'));
+    const event = location.pathname === '/dishes' ? 'kcal-open-add-dish' : 'kcal-open-add-meal';
+    window.dispatchEvent(new CustomEvent(event));
   };
 
   return (
