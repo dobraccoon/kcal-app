@@ -1,12 +1,21 @@
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../hooks/useAuth';
-import { IconHome, IconChart, IconApple, IconDish, IconUser } from '../ui/Icons';
+import { IconHome, IconChart, IconApple, IconDish, IconUser, IconPlus } from '../ui/Icons';
 import styles from './Layout.module.css';
+
+const ROUTE_TITLES: Record<string, string> = {
+  '/': 'nav.dashboard',
+  '/stats': 'nav.statistics',
+  '/products': 'nav.products',
+  '/dishes': 'nav.dishes',
+  '/profile': 'nav.profile',
+};
 
 export default function Layout() {
   const { clearAuth, user } = useAuth();
   const { t } = useTranslation();
+  const location = useLocation();
 
   const NAV_ITEMS = [
     { to: '/', label: t('nav.dashboard'), Icon: IconHome, end: true },
@@ -15,6 +24,12 @@ export default function Layout() {
     { to: '/dishes', label: t('nav.dishes'), Icon: IconDish },
     { to: '/profile', label: t('nav.profile'), Icon: IconUser },
   ];
+
+  const pageTitle = ROUTE_TITLES[location.pathname] || 'nav.dashboard';
+
+  const handleFab = () => {
+    window.dispatchEvent(new CustomEvent('kcal-open-add-meal'));
+  };
 
   return (
     <div className={styles.layout}>
@@ -47,9 +62,38 @@ export default function Layout() {
           <button className={styles.signOut} onClick={clearAuth}>{t('nav.signOut')}</button>
         </div>
       </aside>
+
+      {/* Mobile top bar */}
+      <header className={styles.mobileTopBar}>
+        <h1 className={styles.mobileTitle}>{t(pageTitle)}</h1>
+      </header>
+
       <main className={styles.main}>
         <Outlet />
       </main>
+
+      {/* Mobile bottom tab bar */}
+      <nav className={styles.mobileTabBar}>
+        <NavLink to="/" end className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
+          <IconHome color="currentColor" size={22} />
+          <span>{t('nav.dashboard')}</span>
+        </NavLink>
+        <NavLink to="/stats" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
+          <IconChart color="currentColor" size={22} />
+          <span>{t('nav.statistics')}</span>
+        </NavLink>
+        <button className={styles.tabFab} onClick={handleFab} aria-label={t('dashboard.addMeal')}>
+          <IconPlus color="#fff" size={24} />
+        </button>
+        <NavLink to="/dishes" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
+          <IconDish color="currentColor" size={22} />
+          <span>{t('nav.dishes')}</span>
+        </NavLink>
+        <NavLink to="/profile" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
+          <IconUser color="currentColor" size={22} />
+          <span>{t('nav.profile')}</span>
+        </NavLink>
+      </nav>
     </div>
   );
 }

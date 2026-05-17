@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../api';
@@ -26,6 +26,13 @@ export default function StatsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['meals'] }),
   });
 
+  // Listen for FAB event from mobile tab bar
+  useEffect(() => {
+    const handler = () => setAddModal({});
+    window.addEventListener('kcal-open-add-meal', handler);
+    return () => window.removeEventListener('kcal-open-add-meal', handler);
+  }, []);
+
   const totals = meals.reduce((acc, m) => ({
     kcal: acc.kcal + m.totalKcal,
     protein: acc.protein + m.totalProtein,
@@ -40,8 +47,8 @@ export default function StatsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
-      {/* Date navigation */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* Date navigation - desktop */}
+      <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('stats.title')}</div>
           <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
@@ -69,7 +76,27 @@ export default function StatsPage() {
         </div>
       </div>
 
-      <Card style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
+      {/* Date navigation - mobile */}
+      <div className="mobile-only" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <button onClick={() => setDate(d => shiftDate(d, -1))} style={navBtn}>
+            <IconChevLeft color="var(--text-sec)" size={16} />
+          </button>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 16, fontWeight: 700 }}>{dateLabel(date)}</div>
+          </div>
+          <button onClick={() => canGoForward && setDate(d => shiftDate(d, 1))} disabled={!canGoForward} style={{ ...navBtn, opacity: canGoForward ? 1 : 0.3 }}>
+            <IconChevRight color="var(--text-sec)" size={16} />
+          </button>
+        </div>
+        {date !== todayStr && (
+          <div style={{ textAlign: 'center' }}>
+            <Button variant="secondary" size="sm" onClick={() => setDate(todayStr)}>{t('common.today')}</Button>
+          </div>
+        )}
+      </div>
+
+      <Card className="calorie-card" style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
         <ProgressRing value={totals.kcal} max={limit || 2000} size={120} stroke={10} over={over}
           label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>

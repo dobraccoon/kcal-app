@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../api';
@@ -26,6 +26,13 @@ export default function DashboardPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['meals'] }),
   });
 
+  // Listen for FAB event from mobile tab bar
+  useEffect(() => {
+    const handler = () => setAddModal({});
+    window.addEventListener('kcal-open-add-meal', handler);
+    return () => window.removeEventListener('kcal-open-add-meal', handler);
+  }, []);
+
   const totals = meals.reduce((acc, m) => ({
     kcal: acc.kcal + m.totalKcal,
     protein: acc.protein + m.totalProtein,
@@ -40,7 +47,7 @@ export default function DashboardPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+      <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('dashboard.overview')}</div>
           <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
@@ -51,7 +58,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Calorie card */}
-      <Card style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
+      <Card className="calorie-card" style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
         <ProgressRing
           value={totals.kcal}
           max={limit || 2000}
