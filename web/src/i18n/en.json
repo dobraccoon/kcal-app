@@ -14,7 +14,9 @@
     "name": "Name",
     "kcal": "kcal",
     "noResults": "No results",
-    "per100g": "per 100g"
+    "per100g": "per 100g",
+    "createAndAdd": "Create \"{{name}}\" and add",
+    "quickCreate": "Quick create product"
   },
   "auth": {
     "signIn": "Sign In",

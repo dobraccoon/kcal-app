@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getProducts, getDishes, createMeal, updateMeal } from '../api';
 import type { Meal, Product, Dish, SearchItem } from '../types';
+import CreateProductInline from './CreateProductInline';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
 import Input from './ui/Input';
@@ -155,9 +156,19 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                   </div>
                 </button>
               ))}
-              {searchItems.length === 0 && (
-                <div style={{ padding: 12, fontSize: 13, color: 'var(--text-ter)', textAlign: 'center' }}>
-                  {t('common.noResults')}
+              {searchItems.length === 0 && search.trim() && (
+                <div>
+                  <div style={{ padding: 12, fontSize: 13, color: 'var(--text-ter)', textAlign: 'center' }}>
+                    {t('common.noResults')}
+                  </div>
+                  <div style={{ borderTop: '1px solid var(--border)' }}>
+                    <CreateProductInline
+                      name={search.trim()}
+                      onCreated={(p) => {
+                        addItem({ id: p.id, kind: 'product', name: p.name, kcalPer100: p.kcal, proteinPer100: p.protein, fatPer100: p.fat, carbsPer100: p.carbs });
+                      }}
+                    />
+                  </div>
                 </div>
               )}
               <button onClick={() => setShowSearch(false)} style={{

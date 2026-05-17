@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { createProduct } from '../api';
+import type { Product } from '../types';
+import NumericInput from './ui/NumericInput';
+import Button from './ui/Button';
+import { IconPlus } from './ui/Icons';
+
+interface Props {
+  name: string;
+  onCreated: (product: Product) => void;
+}
+
+export default function CreateProductInline({ name, onCreated }: Props) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const [kcal, setKcal] = useState<number | null>(null);
+  const [protein, setProtein] = useState<number | null>(null);
+  const [fat, setFat] = useState<number | null>(null);
+  const [carbs, setCarbs] = useState<number | null>(null);
+  const qc = useQueryClient();
+
+  const mutation = useMutation({
+    mutationFn: () => createProduct({
+      name,
+      kcal: kcal || 0,
+      protein: protein || 0,
+      fat: fat || 0,
+      carbs: carbs || 0,
+    }),
+    onSuccess: (product) => {
+      qc.invalidateQueries({ queryKey: ['products'] });
+      onCreated(product);
+    },
+  });
+
+  if (!expanded) {
+    return (
+      <button
+        onClick={() => setExpanded(true)}
+        style={{
+          width: '100%', padding: '10px 12px',
+          border: 'none', background: 'none', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', gap: 8,
+          color: 'var(--brand)', fontSize: 14, fontWeight: 600,
+        }}
+      >
+        <IconPlus color="var(--brand)" size={16} />
+        {t('common.createAndAdd', { name })}
+      </button>
+    );
+  }
+
+  return (
+    <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)' }}>
+        {t('common.quickCreate')}: <span style={{ color: 'var(--text)' }}>{name}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <NumericInput nullable decimal min={0} value={kcal} onChange={setKcal} placeholder={t('common.kcal')} style={{ padding: '7px 10px', fontSize: 14 }} />
+        <NumericInput nullable decimal min={0} value={protein} onChange={setProtein} placeholder={t('macros.protein')} style={{ padding: '7px 10px', fontSize: 14 }} />
+        <NumericInput nullable decimal min={0} value={fat} onChange={setFat} placeholder={t('macros.fat')} style={{ padding: '7px 10px', fontSize: 14 }} />
+        <NumericInput nullable decimal min={0} value={carbs} onChange={setCarbs} placeholder={t('macros.carbs')} style={{ padding: '7px 10px', fontSize: 14 }} />
+      </div>
+      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <Button variant="secondary" size="sm" onClick={() => setExpanded(false)}>{t('common.cancel')}</Button>
+        <Button size="sm" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+          {mutation.isPending ? t('common.saving') : t('common.add')}
+        </Button>
+      </div>
+    </div>
+  );
+}

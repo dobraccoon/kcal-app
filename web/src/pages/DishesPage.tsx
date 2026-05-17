@@ -10,6 +10,7 @@ import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
 import NumericInput from '../components/ui/NumericInput';
+import CreateProductInline from '../components/CreateProductInline';
 import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
 
 interface IngRow { productId: number; productName: string; grams: number; }
@@ -168,16 +169,33 @@ export default function DishesPage() {
                     border: '1px solid var(--border)', borderTop: 'none', borderRadius: '0 0 10px 10px',
                     background: 'var(--card)', maxHeight: 180, overflow: 'auto',
                   }}>
-                    {products.filter(p => p.name.toLowerCase().includes(ingSearch.toLowerCase())).slice(0, 15).map(p => (
-                      <button key={p.id} onClick={() => addIng(p)} style={{
-                        width: '100%', display: 'flex', alignItems: 'center', gap: 10,
-                        padding: '8px 12px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left',
-                        borderBottom: '1px solid var(--border)',
-                      }}>
-                        <div style={{ flex: 1, fontSize: 14 }}>{p.name}</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(p.kcal)} {t('common.kcal')}</div>
-                      </button>
-                    ))}
+                    {(() => {
+                      const filtered = products.filter(p => p.name.toLowerCase().includes(ingSearch.toLowerCase()));
+                      return (
+                        <>
+                          {filtered.slice(0, 15).map(p => (
+                            <button key={p.id} onClick={() => addIng(p)} style={{
+                              width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                              padding: '8px 12px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left',
+                              borderBottom: '1px solid var(--border)',
+                            }}>
+                              <div style={{ flex: 1, fontSize: 14 }}>{p.name}</div>
+                              <div style={{ fontSize: 12, color: 'var(--text-sec)' }}>{fmt(p.kcal)} {t('common.kcal')}</div>
+                            </button>
+                          ))}
+                          {filtered.length === 0 && ingSearch.trim() && (
+                            <div style={{ borderTop: '1px solid var(--border)' }}>
+                              <CreateProductInline
+                                name={ingSearch.trim()}
+                                onCreated={(p) => {
+                                  addIng(p);
+                                }}
+                              />
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
                 )}
               </div>
