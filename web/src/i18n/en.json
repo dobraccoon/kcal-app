@@ -70,7 +70,10 @@
     "fatG": "Fat (g)",
     "carbsG": "Carbs (g)",
     "tagMine": "MINE",
-    "tagCatalog": "CAT"
+    "tagCatalog": "CAT",
+    "aiAutofill": "Auto-fill with AI",
+    "aiLoading": "Looking up nutrition...",
+    "aiError": "Could not look up nutrition. Please enter values manually."
   },
   "dishes": {
     "title": "Dishes",

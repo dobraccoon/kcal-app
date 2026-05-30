@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getProducts, createProduct, updateProduct, deleteProduct } from '../api';
+import { getProducts, createProduct, updateProduct, deleteProduct, lookupNutrition } from '../api';
 import type { Product } from '../types';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -10,7 +10,7 @@ import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
 import NumericInput from '../components/ui/NumericInput';
-import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconSparkle } from '../components/ui/Icons';
 
 interface FormState { name: string; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; }
 const empty: FormState = { name: '', kcal: null, protein: null, fat: null, carbs: null };
@@ -21,6 +21,8 @@ export default function ProductsPage() {
   const [tab, setTab] = useState<'all' | 'catalog' | 'mine'>('all');
   const [modal, setModal] = useState<Product | 'new' | null>(null);
   const [form, setForm] = useState<FormState>(empty);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
   const qc = useQueryClient();
 
   const { data: products = [] } = useQuery({
@@ -43,7 +45,21 @@ export default function ProductsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
 
-  const openNew = () => { setForm(empty); setModal('new'); };
+  const handleAiAutofill = async () => {
+    if (!form.name.trim()) return;
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const result = await lookupNutrition(form.name);
+      setForm(f => ({ ...f, kcal: result.kcal, protein: result.protein, fat: result.fat, carbs: result.carbs }));
+    } catch {
+      setAiError(t('products.aiError'));
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const openNew = () => { setForm(empty); setAiError(''); setModal('new'); };
   const openEdit = (p: Product) => {
     setForm({ name: p.name, kcal: p.kcal, protein: p.protein, fat: p.fat, carbs: p.carbs });
     setModal(p);
@@ -146,6 +162,15 @@ export default function ProductsPage() {
         <Modal title={modal === 'new' ? t('products.newProduct') : t('products.editProduct')} onClose={() => setModal(null)} maxWidth={440}>
           <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <Input label={t('common.name')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
+            {modal === 'new' && (
+              <div>
+                <Button variant="secondary" size="sm" onClick={handleAiAutofill} disabled={!form.name.trim() || aiLoading}
+                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                  {aiLoading ? t('products.aiLoading') : (<><IconSparkle color="var(--brand)" size={14} /> {t('products.aiAutofill')}</>)}
+                </Button>
+                {aiError && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{aiError}</div>}
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <NumericInput label={t('products.caloriesPer100g')} nullable decimal min={0} value={form.kcal} onChange={v => setForm(f => ({ ...f, kcal: v }))} />
               <NumericInput label={t('products.proteinG')} nullable decimal min={0} value={form.protein} onChange={v => setForm(f => ({ ...f, protein: v }))} />

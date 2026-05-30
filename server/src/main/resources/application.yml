@@ -33,6 +33,19 @@ springdoc:
     path: /api/swagger-ui.html
     operationsSorter: method
 
+app:
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY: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}
+      model: claude-haiku-4-5-20251001
+      max-tokens: 1024
+      proxy:
+        enabled: ${ANTHROPIC_PROXY_ENABLED:true}
+        host: ${ANTHROPIC_PROXY_HOST:144.31.185.207}
+        port: ${ANTHROPIC_PROXY_PORT:41530}
+        user: ${ANTHROPIC_PROXY_USER:WxbKKhky1i}
+        password: ${ANTHROPIC_PROXY_PASSWORD:v9e551OxkN}
+
 logging:
   level:
     com.kcal: DEBUG

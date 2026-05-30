@@ -24,6 +24,16 @@ export const updateProduct = (id: number, data: { name: string; kcal: number; pr
 export const deleteProduct = (id: number) =>
   api.delete(`/products/${id}`);
 
+export interface NutritionAiResponse {
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+}
+
+export const lookupNutrition = (name: string) =>
+  api.post<NutritionAiResponse>('/products/ai-nutrition', { name }).then(r => r.data);
+
 // Dishes
 export const getDishes = (search?: string) =>
   api.get<Dish[]>('/dishes', { params: { search } }).then(r => r.data);

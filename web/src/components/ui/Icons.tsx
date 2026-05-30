@@ -113,3 +113,10 @@ export const IconCheck = ({ color = 'currentColor', size = 18 }: P) => (
     <path d="M5 12l4 4 10-10" stroke={color} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
 );
+
+export const IconSparkle = ({ color = 'currentColor', size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"
+          stroke={color} strokeWidth="1.8" strokeLinejoin="round"/>
+  </svg>
+);

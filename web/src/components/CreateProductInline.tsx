@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { createProduct } from '../api';
+import { createProduct, lookupNutrition } from '../api';
 import type { Product } from '../types';
 import NumericInput from './ui/NumericInput';
 import Button from './ui/Button';
-import { IconPlus } from './ui/Icons';
+import { IconPlus, IconSparkle } from './ui/Icons';
 
 interface Props {
   name: string;
@@ -19,7 +19,25 @@ export default function CreateProductInline({ name, onCreated }: Props) {
   const [protein, setProtein] = useState<number | null>(null);
   const [fat, setFat] = useState<number | null>(null);
   const [carbs, setCarbs] = useState<number | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState('');
   const qc = useQueryClient();
+
+  const handleAiAutofill = async () => {
+    setAiLoading(true);
+    setAiError('');
+    try {
+      const result = await lookupNutrition(name);
+      setKcal(result.kcal);
+      setProtein(result.protein);
+      setFat(result.fat);
+      setCarbs(result.carbs);
+    } catch {
+      setAiError(t('products.aiError'));
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   const mutation = useMutation({
     mutationFn: () => createProduct({
@@ -56,6 +74,13 @@ export default function CreateProductInline({ name, onCreated }: Props) {
     <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)' }}>
         {t('common.quickCreate')}: <span style={{ color: 'var(--text)' }}>{name}</span>
+      </div>
+      <div>
+        <Button variant="secondary" size="sm" onClick={handleAiAutofill} disabled={aiLoading}
+          style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          {aiLoading ? t('products.aiLoading') : (<><IconSparkle color="var(--brand)" size={14} /> {t('products.aiAutofill')}</>)}
+        </Button>
+        {aiError && <div style={{ fontSize: 11, color: 'var(--danger)', marginTop: 4 }}>{aiError}</div>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         <NumericInput nullable decimal min={0} value={kcal} onChange={setKcal} placeholder={t('common.kcal')} style={{ padding: '7px 10px', fontSize: 14 }} />

@@ -29,6 +29,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: kcal_secret
       JWT_SECRET: change-me-in-production-use-at-least-256-bit-secret-key
       JWT_EXPIRATION_MS: 86400000
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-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}"
     ports:
       - "8080:8080"
     depends_on:
