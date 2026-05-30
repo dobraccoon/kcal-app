@@ -39,3 +39,5 @@ server/.env
 
 # Docker
 docker-compose.override.yml
+/.idea/
+/*.iml

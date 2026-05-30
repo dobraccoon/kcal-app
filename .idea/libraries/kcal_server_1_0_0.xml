@@ -1,9 +1,0 @@
-<component name="libraryTable">
-  <library name="kcal-server-1.0.0">
-    <CLASSES>
-      <root url="jar://$PROJECT_DIR$/server/target/kcal-server-1.0.0.jar!/" />
-    </CLASSES>
-    <JAVADOC />
-    <SOURCES />
-  </library>
-</component>
