@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createProduct, lookupNutrition, identifyProduct } from '../api';
+import { compressImages } from '../utils/compressImage';
 import type { Product } from '../types';
 import NumericInput from './ui/NumericInput';
 import Button from './ui/Button';
@@ -50,7 +51,8 @@ export default function CreateProductInline({ name, onCreated }: Props) {
     setPhotoHint('');
     setAiError('');
     try {
-      const result = await identifyProduct(Array.from(files));
+      const compressed = await compressImages(Array.from(files));
+      const result = await identifyProduct(compressed);
       if (result.name) setProductName(result.name);
       if (result.nutritionFound) {
         setKcal(result.kcal);

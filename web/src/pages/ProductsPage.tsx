@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getProducts, createProduct, updateProduct, deleteProduct, lookupNutrition, identifyProduct } from '../api';
+import { compressImages } from '../utils/compressImage';
 import type { Product } from '../types';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -69,7 +70,8 @@ export default function ProductsPage() {
     setPhotoHint('');
     setAiError('');
     try {
-      const result = await identifyProduct(Array.from(files));
+      const compressed = await compressImages(Array.from(files));
+      const result = await identifyProduct(compressed);
       setForm({
         name: result.name || '',
         kcal: result.nutritionFound ? result.kcal : null,
