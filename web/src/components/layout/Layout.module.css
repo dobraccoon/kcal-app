@@ -112,6 +112,10 @@
   display: none;
 }
 
+.mobileProfileBtn {
+  display: none;
+}
+
 .mobileTitle {
   font-size: 24px;
   font-weight: 700;
@@ -174,11 +178,24 @@
   .mobileTopBar {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     padding: 16px 16px 8px;
     padding-top: calc(16px + env(safe-area-inset-top));
     background: var(--bg);
     flex-shrink: 0;
     z-index: 100;
+  }
+
+  .mobileProfileBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
   }
 
   .mobileTabBar {

@@ -28,7 +28,9 @@ export default function Layout() {
   const pageTitle = ROUTE_TITLES[location.pathname] || 'nav.dashboard';
 
   const handleFab = () => {
-    const event = location.pathname === '/dishes' ? 'kcal-open-add-dish' : 'kcal-open-add-meal';
+    let event = 'kcal-open-add-meal';
+    if (location.pathname === '/dishes') event = 'kcal-open-add-dish';
+    else if (location.pathname === '/products') event = 'kcal-open-add-product';
     window.dispatchEvent(new CustomEvent(event));
   };
 
@@ -67,6 +69,9 @@ export default function Layout() {
       {/* Mobile top bar */}
       <header className={styles.mobileTopBar}>
         <h1 className={styles.mobileTitle}>{t(pageTitle)}</h1>
+        <NavLink to="/profile" className={styles.mobileProfileBtn}>
+          <IconUser color={location.pathname === '/profile' ? 'var(--brand)' : 'var(--text-ter)'} size={22} />
+        </NavLink>
       </header>
 
       <main className={styles.main}>
@@ -79,9 +84,9 @@ export default function Layout() {
           <IconHome color="currentColor" size={22} />
           <span>{t('nav.dashboard')}</span>
         </NavLink>
-        <NavLink to="/stats" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
-          <IconChart color="currentColor" size={22} />
-          <span>{t('nav.statistics')}</span>
+        <NavLink to="/products" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
+          <IconApple color="currentColor" size={22} />
+          <span>{t('nav.products')}</span>
         </NavLink>
         <button className={styles.tabFab} onClick={handleFab} aria-label={t('dashboard.addMeal')}>
           <IconPlus color="#fff" size={24} />
@@ -90,9 +95,9 @@ export default function Layout() {
           <IconDish color="currentColor" size={22} />
           <span>{t('nav.dishes')}</span>
         </NavLink>
-        <NavLink to="/profile" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
-          <IconUser color="currentColor" size={22} />
-          <span>{t('nav.profile')}</span>
+        <NavLink to="/stats" className={({ isActive }) => `${styles.tabItem} ${isActive ? styles.tabActive : ''}`}>
+          <IconChart color="currentColor" size={22} />
+          <span>{t('nav.statistics')}</span>
         </NavLink>
       </nav>
     </div>

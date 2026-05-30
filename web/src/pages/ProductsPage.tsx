@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { getProducts, createProduct, updateProduct, deleteProduct, lookupNutrition, identifyProduct } from '../api';
@@ -93,6 +93,12 @@ export default function ProductsPage() {
   };
 
   const openNew = () => { setForm(empty); setAiError(''); setPhotoHint(''); setModal('new'); };
+
+  useEffect(() => {
+    const handler = () => openNew();
+    window.addEventListener('kcal-open-add-product', handler);
+    return () => window.removeEventListener('kcal-open-add-product', handler);
+  }, []);
   const openEdit = (p: Product) => {
     setForm({ name: p.name, kcal: p.kcal, protein: p.protein, fat: p.fat, carbs: p.carbs });
     setPhotoHint('');
