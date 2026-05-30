@@ -37,6 +37,10 @@ web/.env.local
 .env.production
 server/.env
 
+# Logs
+logs-*/
+server/logs/
+
 # Docker
 docker-compose.override.yml
 /.idea/

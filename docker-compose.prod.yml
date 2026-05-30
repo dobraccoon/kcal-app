@@ -30,8 +30,13 @@ services:
       SPRING_DATASOURCE_PASSWORD: kcal_secret
       JWT_SECRET: change-me-in-production-use-at-least-256-bit-secret-key
       JWT_EXPIRATION_MS: 86400000
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      ANTHROPIC_PROXY_ENABLED: "false"
+      LOG_DIR: /app/logs
     ports:
       - "8083:8080"
+    volumes:
+      - kcal_server_logs:/app/logs
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,3 +57,4 @@ services:
 
 volumes:
   kcal_postgres_data:
+  kcal_server_logs:

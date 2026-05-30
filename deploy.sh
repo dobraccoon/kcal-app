@@ -86,12 +86,31 @@ case "${1:-deploy}" in
     echo "==> Done."
     ;;
 
+  logs)
+    LOCAL_LOGS_DIR="./logs-$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "${LOCAL_LOGS_DIR}"
+
+    echo "==> Downloading server logs from ${REMOTE_HOST}..."
+
+    # Copy log files from the Docker volume via a temporary container
+    ssh_cmd "docker cp kcal-server:/app/logs/. /tmp/kcal-logs-export 2>/dev/null || mkdir -p /tmp/kcal-logs-export"
+    rsync -az "${SSH_TARGET}:/tmp/kcal-logs-export/" "${LOCAL_LOGS_DIR}/"
+    ssh_cmd "rm -rf /tmp/kcal-logs-export"
+
+    # Also grab recent docker stdout/stderr logs
+    ssh_cmd "docker logs --tail 1000 kcal-server 2>&1" > "${LOCAL_LOGS_DIR}/docker-stdout.log" 2>/dev/null || true
+
+    echo "==> Logs downloaded to ${LOCAL_LOGS_DIR}/"
+    ls -lh "${LOCAL_LOGS_DIR}/"
+    ;;
+
   *)
-    echo "Usage: ./deploy.sh [deploy|start|stop|nginx]"
+    echo "Usage: ./deploy.sh [deploy|start|stop|logs|nginx]"
     echo ""
     echo "  deploy  - Full deploy: sync, rebuild, restart (default)"
     echo "  start   - Start existing containers"
     echo "  stop    - Stop running containers"
+    echo "  logs    - Download server logs to local directory"
     echo "  nginx   - Update and reload host nginx config only"
     exit 1
     ;;
