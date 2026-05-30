@@ -1,0 +1,222 @@
+.layout {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: var(--card);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 20px;
+}
+
+.logoIcon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 700;
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logoText {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-sec);
+  transition: background 120ms, color 120ms;
+}
+
+.navItem:hover { background: var(--bg); color: var(--text); }
+.navItem.active { background: var(--brand-light); color: var(--brand); font-weight: 600; }
+
+.navIcon { display: flex; align-items: center; flex-shrink: 0; }
+
+.sidebarBottom {
+  padding: 12px 10px 6px;
+  border-top: 1px solid var(--border);
+  margin-top: 8px;
+}
+
+.userEmail {
+  font-size: 12px;
+  color: var(--text-ter);
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signOut {
+  width: 100%;
+  padding: 7px 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-sec);
+  transition: background 120ms;
+}
+
+.signOut:hover { background: var(--bg); color: var(--text); }
+
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 32px;
+  max-width: 900px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}
+
+/* Mobile top bar - hidden on desktop */
+.mobileTopBar {
+  display: none;
+}
+
+.mobileProfileBtn {
+  display: none;
+}
+
+.mobileTitle {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+/* Mobile tab bar - hidden on desktop */
+.mobileTabBar {
+  display: none;
+}
+
+.tabItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-ter);
+  background: none;
+  border: none;
+  padding: 6px 0;
+  min-width: 48px;
+  transition: color 120ms;
+}
+
+.tabItem.tabActive {
+  color: var(--brand);
+}
+
+.tabFab {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(47, 125, 92, 0.3);
+  margin-top: -16px;
+  transition: transform 120ms, box-shadow 120ms;
+}
+
+.tabFab:active {
+  transform: scale(0.92);
+}
+
+/* Mobile styles */
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+
+  .layout {
+    flex-direction: column;
+    height: 100%;
+    position: fixed;
+    inset: 0;
+  }
+
+  .mobileTopBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 8px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+    background: var(--bg);
+    flex-shrink: 0;
+    z-index: 100;
+  }
+
+  .mobileProfileBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .mobileTabBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-shrink: 0;
+    z-index: 100;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    padding: 8px 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding: 8px 16px 16px;
+    max-width: none;
+  }
+}

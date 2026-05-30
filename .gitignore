@@ -1,0 +1,50 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDEs
+.vscode/
+*.ipr
+*.iws
+
+# IDEA – ignore user-local files, keep shareable config
+.idea/workspace.xml
+.idea/shelf/
+.idea/httpRequests/
+.idea/mavenHomeManager.xml
+.idea/dataSources/
+.idea/dataSources.local.xml
+.idea/usage.statistics.xml
+.idea/sonarlint/
+.idea/*.iml
+
+# Java/Maven
+server/target/
+server/.mvn/
+server/mvnw
+server/mvnw.cmd
+
+# Node
+node_modules/
+web/node_modules/
+web/dist/
+web/.env.local
+
+# Environment files (secrets — NEVER commit these)
+.env
+.env.*
+server/.env
+
+# Logs
+logs-*/
+server/logs/
+
+# Security audit (contains exposed secrets references)
+SECURITY_AUDIT.md
+
+# Docker
+docker-compose.override.yml
+/.idea/
+/*.iml
+/materials/
