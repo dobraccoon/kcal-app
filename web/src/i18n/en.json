@@ -73,7 +73,11 @@
     "tagCatalog": "CAT",
     "aiAutofill": "Auto-fill with AI",
     "aiLoading": "Looking up nutrition...",
-    "aiError": "Could not look up nutrition. Please enter values manually."
+    "aiError": "Could not look up nutrition. Please enter values manually.",
+    "addByPhoto": "Add by photo",
+    "analyzing": "Analyzing photos...",
+    "photoHint": "Take a photo or choose from gallery",
+    "nutritionNotFound": "Nutrition not found on photo. Use AI auto-fill or enter manually."
   },
   "dishes": {
     "title": "Dishes",

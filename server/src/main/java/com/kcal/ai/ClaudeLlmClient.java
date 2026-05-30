@@ -14,6 +14,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Slf4j
@@ -88,6 +89,67 @@ public class ClaudeLlmClient implements LlmClient {
             logAiCall(module, model, userPrompt, null, null,
                     start, false, e.getMessage());
             throw new AiServiceException("AI service call failed", e);
+        }
+    }
+
+    @Override
+    public <T> T completeWithImages(String systemPrompt, String userPrompt,
+                                     List<ImageInput> images, String model,
+                                     Class<T> responseType, CallOptions options) {
+        List<ContentBlockParam> contentBlocks = new ArrayList<>();
+
+        for (ImageInput image : images) {
+            ImageBlockParam imageBlock = ImageBlockParam.builder()
+                    .source(Base64ImageSource.builder()
+                            .mediaType(Base64ImageSource.MediaType.of(image.mediaType()))
+                            .data(image.base64())
+                            .build())
+                    .build();
+            contentBlocks.add(ContentBlockParam.ofImage(imageBlock));
+        }
+
+        contentBlocks.add(ContentBlockParam.ofText(TextBlockParam.builder()
+                .text(userPrompt)
+                .build()));
+
+        var builder = MessageCreateParams.builder()
+                .model(model)
+                .maxTokens(resolveMaxTokens(options))
+                .systemOfTextBlockParams(cachedSystem(systemPrompt))
+                .addUserMessageOfBlockParams(contentBlocks)
+                .outputConfig(responseType);
+
+        if (options != null && options.temperature() != null) {
+            builder.temperature(options.temperature());
+        }
+
+        StructuredMessageCreateParams<T> params = builder.build();
+        String module = resolveModule(options, "vision");
+        long start = System.currentTimeMillis();
+
+        try {
+            StructuredMessage<T> response = anthropicClient.messages().create(params);
+
+            T result = response.content().stream()
+                    .flatMap(block -> block.text().stream())
+                    .findFirst()
+                    .orElseThrow(() -> new AiServiceException(
+                            "Empty vision response from AI service"))
+                    .text();
+
+            String outputJson = serializeOutput(result);
+            logAiCall(module, model, userPrompt, outputJson,
+                    response.usage(), start, true, null);
+            return result;
+        } catch (AiServiceException e) {
+            logAiCall(module, model, userPrompt, null, null,
+                    start, false, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("AI vision call failed: {}", e.getMessage(), e);
+            logAiCall(module, model, userPrompt, null, null,
+                    start, false, e.getMessage());
+            throw new AiServiceException("AI vision call failed", e);
         }
     }
 

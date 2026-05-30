@@ -114,6 +114,14 @@ export const IconCheck = ({ color = 'currentColor', size = 18 }: P) => (
   </svg>
 );
 
+export const IconCamera = ({ color = 'currentColor', size = 18 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <rect x="2" y="6" width="20" height="14" rx="2" stroke={color} strokeWidth="1.8"/>
+    <circle cx="12" cy="13" r="4" stroke={color} strokeWidth="1.8"/>
+    <path d="M8 6l1-3h6l1 3" stroke={color} strokeWidth="1.8" strokeLinejoin="round"/>
+  </svg>
+);
+
 export const IconSparkle = ({ color = 'currentColor', size = 18 }: P) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
     <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8L12 2z"

@@ -34,6 +34,23 @@ export interface NutritionAiResponse {
 export const lookupNutrition = (name: string) =>
   api.post<NutritionAiResponse>('/products/ai-nutrition', { name }).then(r => r.data);
 
+export interface ProductVisionResponse {
+  name: string;
+  kcal: number;
+  protein: number;
+  fat: number;
+  carbs: number;
+  nutritionFound: boolean;
+}
+
+export const identifyProduct = (files: File[]) => {
+  const form = new FormData();
+  files.forEach(f => form.append('images', f));
+  return api.post<ProductVisionResponse>('/products/identify', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }).then(r => r.data);
+};
+
 // Dishes
 export const getDishes = (search?: string) =>
   api.get<Dish[]>('/dishes', { params: { search } }).then(r => r.data);

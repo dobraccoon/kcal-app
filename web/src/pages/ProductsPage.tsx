@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getProducts, createProduct, updateProduct, deleteProduct, lookupNutrition } from '../api';
+import { getProducts, createProduct, updateProduct, deleteProduct, lookupNutrition, identifyProduct } from '../api';
 import type { Product } from '../types';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -10,7 +10,7 @@ import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
 import NumericInput from '../components/ui/NumericInput';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconSparkle } from '../components/ui/Icons';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconSparkle, IconCamera } from '../components/ui/Icons';
 
 interface FormState { name: string; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; }
 const empty: FormState = { name: '', kcal: null, protein: null, fat: null, carbs: null };
@@ -23,6 +23,9 @@ export default function ProductsPage() {
   const [form, setForm] = useState<FormState>(empty);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [photoHint, setPhotoHint] = useState('');
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
   const { data: products = [] } = useQuery({
@@ -59,9 +62,38 @@ export default function ProductsPage() {
     }
   };
 
-  const openNew = () => { setForm(empty); setAiError(''); setModal('new'); };
+  const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setPhotoLoading(true);
+    setPhotoHint('');
+    setAiError('');
+    try {
+      const result = await identifyProduct(Array.from(files));
+      setForm({
+        name: result.name || '',
+        kcal: result.nutritionFound ? result.kcal : null,
+        protein: result.nutritionFound ? result.protein : null,
+        fat: result.nutritionFound ? result.fat : null,
+        carbs: result.nutritionFound ? result.carbs : null,
+      });
+      if (!result.nutritionFound) {
+        setPhotoHint(t('products.nutritionNotFound'));
+      }
+      setModal('new');
+    } catch {
+      setAiError(t('products.aiError'));
+      setModal('new');
+    } finally {
+      setPhotoLoading(false);
+      if (photoInputRef.current) photoInputRef.current.value = '';
+    }
+  };
+
+  const openNew = () => { setForm(empty); setAiError(''); setPhotoHint(''); setModal('new'); };
   const openEdit = (p: Product) => {
     setForm({ name: p.name, kcal: p.kcal, protein: p.protein, fat: p.fat, carbs: p.carbs });
+    setPhotoHint('');
     setModal(p);
   };
 
@@ -78,11 +110,25 @@ export default function ProductsPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handlePhotoSelect}
+        style={{ display: 'none' }}
+      />
+
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('products.title')}</h1>
-        <Button onClick={openNew}>
-          <IconPlus color="#fff" size={16} /> {t('products.newProduct')}
-        </Button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button variant="secondary" onClick={() => photoInputRef.current?.click()} disabled={photoLoading}>
+            <IconCamera color="var(--brand)" size={16} /> {photoLoading ? t('products.analyzing') : t('products.addByPhoto')}
+          </Button>
+          <Button onClick={openNew}>
+            <IconPlus color="#fff" size={16} /> {t('products.newProduct')}
+          </Button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -95,6 +141,14 @@ export default function ProductsPage() {
             style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
           />
         </div>
+        <button className="mobile-only" onClick={() => photoInputRef.current?.click()} disabled={photoLoading} style={{
+          width: 42, height: 42, borderRadius: 10,
+          background: 'var(--card)', cursor: 'pointer', border: '1px solid var(--border)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          opacity: photoLoading ? 0.5 : 1,
+        }}>
+          <IconCamera color="var(--brand)" size={20} />
+        </button>
         <button className="mobile-only" onClick={openNew} style={{
           width: 42, height: 42, borderRadius: 10, border: 'none',
           background: 'var(--brand)', cursor: 'pointer',
@@ -158,17 +212,35 @@ export default function ProductsPage() {
         ))}
       </Card>
 
+      {photoLoading && (
+        <Modal title={t('products.analyzing')} onClose={() => {}} maxWidth={340}>
+          <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-sec)' }}>
+            <div style={{ fontSize: 32, marginBottom: 12, animation: 'fadeIn 500ms ease infinite alternate' }}>
+              <IconCamera color="var(--brand)" size={48} />
+            </div>
+            {t('products.analyzing')}
+          </div>
+        </Modal>
+      )}
+
       {modal && (
         <Modal title={modal === 'new' ? t('products.newProduct') : t('products.editProduct')} onClose={() => setModal(null)} maxWidth={440}>
           <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
             <Input label={t('common.name')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} required />
             {modal === 'new' && (
-              <div>
-                <Button variant="secondary" size="sm" onClick={handleAiAutofill} disabled={!form.name.trim() || aiLoading}
-                  style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                  {aiLoading ? t('products.aiLoading') : (<><IconSparkle color="var(--brand)" size={14} /> {t('products.aiAutofill')}</>)}
-                </Button>
-                {aiError && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{aiError}</div>}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Button variant="secondary" size="sm" onClick={() => photoInputRef.current?.click()} disabled={photoLoading}
+                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                    <IconCamera color="var(--brand)" size={14} /> {t('products.addByPhoto')}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={handleAiAutofill} disabled={!form.name.trim() || aiLoading}
+                    style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                    {aiLoading ? t('products.aiLoading') : (<><IconSparkle color="var(--brand)" size={14} /> {t('products.aiAutofill')}</>)}
+                  </Button>
+                </div>
+                {photoHint && <div style={{ fontSize: 12, color: 'var(--warning, orange)', marginTop: 2 }}>{photoHint}</div>}
+                {aiError && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 2 }}>{aiError}</div>}
               </div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>

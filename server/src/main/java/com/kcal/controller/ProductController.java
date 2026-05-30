@@ -1,10 +1,13 @@
 package com.kcal.controller;
 
+import com.kcal.ai.LlmClient;
 import com.kcal.ai.NutritionModule;
+import com.kcal.ai.ProductVisionModule;
 import com.kcal.dto.product.NutritionAiRequest;
 import com.kcal.dto.product.NutritionAiResponse;
 import com.kcal.dto.product.ProductDto;
 import com.kcal.dto.product.ProductRequest;
+import com.kcal.dto.product.ProductVisionResponse;
 import com.kcal.entity.User;
 import com.kcal.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,9 +15,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 
 @RestController
@@ -25,6 +34,7 @@ public class ProductController {
 
     private final ProductService productService;
     private final NutritionModule nutritionModule;
+    private final ProductVisionModule productVisionModule;
 
     @GetMapping
     @Operation(summary = "List products (catalog + own). ?search=&source=all|catalog|mine")
@@ -66,5 +76,36 @@ public class ProductController {
         return new NutritionAiResponse(
                 result.kcal(), result.protein(),
                 result.fat(), result.carbs());
+    }
+
+    @PostMapping(value = "/identify", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Identify product and extract nutrition from photo(s)")
+    public ProductVisionResponse identify(
+            @AuthenticationPrincipal User user,
+            @RequestParam("images") List<MultipartFile> photos) throws IOException {
+        if (photos == null || photos.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required");
+        }
+
+        List<LlmClient.ImageInput> images = new ArrayList<>();
+        for (MultipartFile photo : photos) {
+            if (photo.isEmpty()) continue;
+            String contentType = photo.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "File must be an image (JPEG, PNG, GIF, or WebP)");
+            }
+            String base64 = Base64.getEncoder().encodeToString(photo.getBytes());
+            images.add(new LlmClient.ImageInput(base64, contentType));
+        }
+
+        if (images.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No valid images provided");
+        }
+
+        var result = productVisionModule.identify(images);
+        return new ProductVisionResponse(
+                result.name(), result.kcal(), result.protein(),
+                result.fat(), result.carbs(), result.nutritionFound());
     }
 }
