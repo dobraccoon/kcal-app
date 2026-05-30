@@ -81,8 +81,6 @@ case "${1:-deploy}" in
     echo "==> Cleaning up old images..."
     ssh_cmd "docker image prune -f || true"
 
-    setup_host_nginx
-
     echo ""
     echo "==> Deploy complete!"
     echo "    UI:  http://${REMOTE_HOST}/kcal"
