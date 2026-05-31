@@ -14,6 +14,7 @@
     "name": "Name",
     "kcal": "kcal",
     "noResults": "No results",
+    "g": "g",
     "per100g": "per 100g",
     "createAndAdd": "Create \"{{name}}\" and add",
     "quickCreate": "Quick create product"
@@ -108,7 +109,10 @@
     "searchPlaceholder": "Search products & dishes…",
     "tagDish": "DISH",
     "tagMine": "MINE",
-    "tagCatalog": "CAT"
+    "tagCatalog": "CAT",
+    "addItem": "Add item",
+    "weight": "Weight",
+    "total": "Total"
   },
   "profile": {
     "title": "Profile",

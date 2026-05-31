@@ -14,6 +14,7 @@
     "name": "Название",
     "kcal": "ккал",
     "noResults": "Ничего не найдено",
+    "g": "г",
     "per100g": "на 100г",
     "createAndAdd": "Создать «{{name}}» и добавить",
     "quickCreate": "Быстрое создание продукта"
@@ -108,7 +109,10 @@
     "searchPlaceholder": "Поиск продуктов и блюд…",
     "tagDish": "БЛЮДО",
     "tagMine": "МОЙ",
-    "tagCatalog": "КАТ"
+    "tagCatalog": "КАТ",
+    "addItem": "Добавить",
+    "weight": "Вес",
+    "total": "Итого"
   },
   "profile": {
     "title": "Профиль",

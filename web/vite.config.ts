@@ -14,8 +14,8 @@ export default defineConfig({
         name: 'KCal',
         short_name: 'KCal',
         description: 'Nutrition Tracker',
-        theme_color: '#2F7D5C',
-        background_color: '#FAFAF7',
+        theme_color: '#1A8A5A',
+        background_color: '#FAFAF8',
         display: 'standalone',
         icons: [
           {
@@ -42,6 +42,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             urlPattern: /^https?:\/\/[^/]+\/api\//,
