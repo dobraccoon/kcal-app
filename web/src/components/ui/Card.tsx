@@ -14,7 +14,7 @@ export default function Card({ children, style, className, onClick }: Props) {
       style={{
         background: 'var(--card)',
         border: '1px solid var(--border)',
-        borderRadius: 'var(--radius)',
+        borderRadius: 8,
         ...style,
       }}
       className={className}

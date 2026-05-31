@@ -188,9 +188,9 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
             display: 'flex', gap: 16, fontSize: 13,
           }}>
             <span><b>{fmt(totals.kcal)}</b> {t('common.kcal')}</span>
-            <span style={{ color: 'var(--protein)' }}>P <b>{fmt(totals.protein)}g</b></span>
-            <span style={{ color: 'var(--fat)' }}>F <b>{fmt(totals.fat)}g</b></span>
-            <span style={{ color: 'var(--carbs)' }}>C <b>{fmt(totals.carbs)}g</b></span>
+            <span style={{ color: 'var(--ink2, var(--text-sec))' }}>P <b>{fmt(totals.protein)}g</b></span>
+            <span style={{ color: 'var(--ink2, var(--text-sec))' }}>F <b>{fmt(totals.fat)}g</b></span>
+            <span style={{ color: 'var(--ink2, var(--text-sec))' }}>C <b>{fmt(totals.carbs)}g</b></span>
           </div>
         )}
 

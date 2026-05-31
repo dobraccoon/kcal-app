@@ -36,37 +36,22 @@ export default function AuthPage() {
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center',
-      background: 'var(--bg)',
+      background: 'var(--paper, var(--card))',
     }}>
       <div style={{
-        background: 'var(--card)', borderRadius: 16, padding: '40px 36px',
-        border: '1px solid var(--border)',
-        width: '100%', maxWidth: 400,
+        width: '100%', maxWidth: 340,
         animation: 'slideUp 200ms ease',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 32 }}>
           <div style={{
-            width: 40, height: 40, borderRadius: 10, background: 'var(--brand)',
-            color: '#fff', fontWeight: 700, fontSize: 20,
+            width: 30, height: 30, borderRadius: 7, border: '1.5px solid var(--ink, var(--text))',
+            background: 'transparent', color: 'var(--ink, var(--text))', fontWeight: 700, fontSize: 14, letterSpacing: -0.5,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>K</div>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>KCal</div>
+            <div style={{ fontSize: 28, fontWeight: 600 }}>KCal</div>
             <div style={{ fontSize: 13, color: 'var(--text-sec)' }}>{t('auth.subtitle')}</div>
           </div>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
-          {(['login', 'register'] as const).map(m => (
-            <button key={m} onClick={() => { setMode(m); setError(''); }} style={{
-              flex: 1, padding: '8px', borderRadius: 8, border: 'none', cursor: 'pointer',
-              background: mode === m ? 'var(--brand-light)' : 'transparent',
-              color: mode === m ? 'var(--brand)' : 'var(--text-sec)',
-              fontWeight: mode === m ? 700 : 500, fontSize: 14,
-            }}>
-              {m === 'login' ? t('auth.signIn') : t('auth.signUp')}
-            </button>
-          ))}
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -89,13 +74,25 @@ export default function AuthPage() {
             minLength={mode === 'register' ? 6 : 1}
           />
           {error && (
-            <div style={{ fontSize: 13, color: 'var(--danger)', background: '#fef2f2', padding: '8px 12px', borderRadius: 8 }}>
+            <div style={{ fontSize: 13, color: 'var(--danger)', background: 'transparent', border: '1px solid var(--danger)', padding: '8px 12px', borderRadius: 8 }}>
               {error}
             </div>
           )}
           <Button type="submit" size="lg" disabled={mutation.isPending} style={{ width: '100%', justifyContent: 'center', marginTop: 4 }}>
             {mutation.isPending ? t('common.loading') : mode === 'login' ? t('auth.signIn') : t('auth.createAccount')}
           </Button>
+          <div style={{ textAlign: 'center', marginTop: 16 }}>
+            <button
+              type="button"
+              onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
+              style={{
+                background: 'none', border: 'none', cursor: 'pointer',
+                color: 'var(--text-sec)', fontSize: 13,
+              }}
+            >
+              {mode === 'login' ? t('auth.signUp') : t('auth.signIn')}
+            </button>
+          </div>
         </form>
       </div>
     </div>

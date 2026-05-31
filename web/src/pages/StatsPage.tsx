@@ -50,8 +50,8 @@ export default function StatsPage() {
       {/* Date navigation - desktop */}
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('stats.title')}</div>
-          <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
+          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 1.6, textTransform: 'uppercase' }}>{t('stats.title')}</div>
+          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{dateLabel(date)}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {date !== todayStr && (
@@ -97,7 +97,7 @@ export default function StatsPage() {
       </div>
 
       <Card className="calorie-card" style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
-        <ProgressRing value={totals.kcal} max={limit || 2000} size={120} stroke={10} over={over}
+        <ProgressRing value={totals.kcal} max={limit || 2000} size={156} stroke={6} over={over}
           label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')} />
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
@@ -110,7 +110,7 @@ export default function StatsPage() {
         <Card style={{ padding: 32, textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', opacity: 0.3, marginBottom: 8 }}>
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
-              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+              <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
             </svg>
           </div>
           <div style={{ fontWeight: 600 }}>{t('stats.noMeals')}</div>
@@ -136,9 +136,9 @@ export default function StatsPage() {
                     </div>
                     <div style={{ display: 'flex', gap: 10, fontSize: 12, marginTop: 4 }}>
                       <b>{fmt(meal.totalKcal)} kcal</b>
-                      <span style={{ color: 'var(--protein)' }}>P {fmt(meal.totalProtein)}g</span>
-                      <span style={{ color: 'var(--fat)' }}>F {fmt(meal.totalFat)}g</span>
-                      <span style={{ color: 'var(--carbs)' }}>C {fmt(meal.totalCarbs)}g</span>
+                      <span style={{ color: 'var(--ink2, var(--text-sec))' }}>P {fmt(meal.totalProtein)}g</span>
+                      <span style={{ color: 'var(--ink2, var(--text-sec))' }}>F {fmt(meal.totalFat)}g</span>
+                      <span style={{ color: 'var(--ink2, var(--text-sec))' }}>C {fmt(meal.totalCarbs)}g</span>
                     </div>
                   </div>
                   <button onClick={() => setAddModal({ meal })} style={iconBtnStyle}>
@@ -168,11 +168,11 @@ export default function StatsPage() {
 }
 
 const navBtn: React.CSSProperties = {
-  width: 32, height: 32, borderRadius: 8, border: '1px solid var(--border)', background: 'var(--card)',
+  width: 32, height: 32, borderRadius: 7, border: '1px solid var(--border)', background: 'var(--card)',
   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
 };
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+  width: 30, height: 30, borderRadius: 7, border: 'none', background: 'transparent', cursor: 'pointer',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

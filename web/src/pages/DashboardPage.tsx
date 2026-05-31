@@ -49,20 +49,21 @@ export default function DashboardPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 0.8, textTransform: 'uppercase' }}>{t('dashboard.overview')}</div>
-          <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{dateLabel(date)}</h1>
+          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 1.6, textTransform: 'uppercase' }}>{t('dashboard.overview')}</div>
+          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{dateLabel(date)}</h1>
         </div>
-        <Button onClick={() => setAddModal({})}>
-          <IconPlus color="#fff" size={16} /> {t('dashboard.addMeal')}
+        <Button variant="outline" onClick={() => setAddModal({})}>
+          <IconPlus color="currentColor" size={16} /> {t('dashboard.addMeal')}
         </Button>
       </div>
+      <div className="desktop-only" style={{ height: 1, background: 'var(--ink, var(--text))', marginTop: 16 }} />
 
       {/* Calorie card */}
       <Card className="calorie-card" style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
         <ProgressRing
           value={totals.kcal}
           max={limit || 2000}
-          size={140} stroke={12}
+          size={156} stroke={6}
           over={over}
           label={fmt(totals.kcal)}
           sublabel={limit ? `of ${limit}` : t('common.kcal')}
@@ -87,15 +88,15 @@ export default function DashboardPage() {
 
       {/* Meals */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.5, color: 'var(--text-sec)', textTransform: 'uppercase', marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.6, color: 'var(--text-sec)', textTransform: 'uppercase', marginBottom: 6 }}>
           {t('dashboard.meals')}
         </div>
         {meals.length === 0 && (
           <Card style={{ padding: 32, textAlign: 'center' }}>
             <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'center', opacity: 0.3 }}>
               <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
-                <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-                <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+                <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+                <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
               </svg>
             </div>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('dashboard.noMeals')}</div>
@@ -122,8 +123,8 @@ export default function DashboardPage() {
             {mealTypes.filter(t => !meals.some(m => m.type === t)).map(type => (
               <button key={type} onClick={() => setAddModal({ type })} style={{
                 padding: '7px 14px', background: 'transparent',
-                border: '1px dashed var(--border-strong)', borderRadius: 999,
-                fontSize: 13, color: 'var(--text-sec)', cursor: 'pointer',
+                border: '1px solid var(--line2, var(--border-strong))', borderRadius: 7,
+                fontSize: 13, color: 'var(--text-sec)', cursor: 'pointer', fontFamily: 'inherit',
               }}>
                 + {t(`meals.${type}`)}
               </button>
@@ -187,9 +188,9 @@ function MealRow({ meal, isLast, onEdit, onDelete }: { meal: Meal; isLast: boole
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 4, fontSize: 12 }}>
           <b>{fmt(meal.totalKcal)} kcal</b>
-          <span style={{ color: 'var(--protein)' }}>P {fmt(meal.totalProtein)}g</span>
-          <span style={{ color: 'var(--fat)' }}>F {fmt(meal.totalFat)}g</span>
-          <span style={{ color: 'var(--carbs)' }}>C {fmt(meal.totalCarbs)}g</span>
+          <span style={{ color: 'var(--ink2, var(--text-sec))' }}>P {fmt(meal.totalProtein)}g</span>
+          <span style={{ color: 'var(--ink2, var(--text-sec))' }}>F {fmt(meal.totalFat)}g</span>
+          <span style={{ color: 'var(--ink2, var(--text-sec))' }}>C {fmt(meal.totalCarbs)}g</span>
         </div>
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
@@ -205,6 +206,6 @@ function MealRow({ meal, isLast, onEdit, onDelete }: { meal: Meal; isLast: boole
 }
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent',
+  width: 30, height: 30, borderRadius: 7, border: 'none', background: 'transparent',
   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

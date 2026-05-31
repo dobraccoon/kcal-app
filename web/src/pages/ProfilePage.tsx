@@ -101,7 +101,7 @@ export default function ProfilePage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('profile.title')}</h1>
+        <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{t('profile.title')}</h1>
         <Button variant="secondary" onClick={clearAuth}>{t('nav.signOut')}</Button>
       </div>
 
@@ -189,9 +189,9 @@ export default function ProfilePage() {
           </div>
           {goals && (
             <div style={{ marginTop: 12, padding: '10px 14px', background: 'var(--bg)', borderRadius: 10, fontSize: 13, display: 'flex', gap: 16 }}>
-              <span style={{ color: 'var(--protein)' }}>P <b>{fmt(goals.protein)}g</b></span>
-              <span style={{ color: 'var(--fat)' }}>F <b>{fmt(goals.fat)}g</b></span>
-              <span style={{ color: 'var(--carbs)' }}>C <b>{fmt(goals.carbs)}g</b></span>
+              <span style={{ color: 'var(--accent, var(--brand))' }}>P <b>{fmt(goals.protein)}g</b></span>
+              <span style={{ color: 'var(--accent, var(--brand))' }}>F <b>{fmt(goals.fat)}g</b></span>
+              <span style={{ color: 'var(--accent, var(--brand))' }}>C <b>{fmt(goals.carbs)}g</b></span>
             </div>
           )}
         </div>
@@ -253,7 +253,7 @@ export default function ProfilePage() {
       {/* Sign out - mobile only (desktop has it in the title row) */}
       <button className="mobile-only" onClick={clearAuth} style={{
         width: '100%', padding: '14px', border: '1px solid var(--danger)',
-        borderRadius: 12, background: 'transparent', cursor: 'pointer',
+        borderRadius: 8, background: 'transparent', cursor: 'pointer',
         fontSize: 15, fontWeight: 600, color: 'var(--danger)',
         marginTop: 4,
       }}>

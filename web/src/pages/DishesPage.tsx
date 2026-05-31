@@ -65,13 +65,13 @@ export default function DishesPage() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('dishes.title')}</h1>
+        <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{t('dishes.title')}</h1>
         <Button onClick={openNew}>
           <IconPlus color="#fff" size={16} /> {t('dishes.newDish')}
         </Button>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8 }}>
         <IconSearch color="var(--text-ter)" size={16} />
         <input
           placeholder={t('dishes.searchPlaceholder')}
@@ -85,8 +85,8 @@ export default function DishesPage() {
         <Card style={{ padding: 32, textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', opacity: 0.3, marginBottom: 8 }}>
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
-              <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
-              <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+              <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
+              <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
             </svg>
           </div>
           <div style={{ fontWeight: 600 }}>{t('dishes.noDishes')}</div>
@@ -104,9 +104,9 @@ export default function DishesPage() {
                 <div style={{ fontWeight: 600, fontSize: 15 }}>{dish.name}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-sec)', marginTop: 2, display: 'flex', gap: 8 }}>
                   <span>{fmt(dish.kcalPer100)} {t('common.kcal')}/100g</span>
-                  <span style={{ color: 'var(--protein)' }}>P {fmt(dish.proteinPer100)}g</span>
-                  <span style={{ color: 'var(--fat)' }}>F {fmt(dish.fatPer100)}g</span>
-                  <span style={{ color: 'var(--carbs)' }}>C {fmt(dish.carbsPer100)}g</span>
+                  <span style={{ color: 'var(--ink2, var(--text-sec))' }}>P {fmt(dish.proteinPer100)}g</span>
+                  <span style={{ color: 'var(--ink2, var(--text-sec))' }}>F {fmt(dish.fatPer100)}g</span>
+                  <span style={{ color: 'var(--ink2, var(--text-sec))' }}>C {fmt(dish.carbsPer100)}g</span>
                   <span style={{ color: 'var(--text-ter)' }}>{fmt(dish.totalGrams)}g {t('dishes.total')}</span>
                 </div>
               </div>

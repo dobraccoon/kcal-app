@@ -4,14 +4,15 @@
   overflow: hidden;
 }
 
+/* ── Desktop sidebar (208px, left-border active state) ── */
 .sidebar {
-  width: 220px;
+  width: 208px;
   flex-shrink: 0;
-  background: var(--card);
-  border-right: 1px solid var(--border);
+  background: var(--paper, var(--card));
+  border-right: 1px solid var(--line, var(--border));
   display: flex;
   flex-direction: column;
-  padding: 12px;
+  padding: 32px 20px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -21,28 +22,32 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 10px 20px;
+  gap: 11px;
+  padding: 0 4px 44px;
 }
 
+/* Bordered square mark (not filled) */
 .logoIcon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--brand);
-  color: #fff;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink, var(--text));
+  background: transparent;
+  color: var(--ink, var(--text));
   font-weight: 700;
-  font-size: 17px;
+  font-size: 14px;
+  letter-spacing: -0.5px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .logoText {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: -0.3px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink, var(--text));
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
 }
 
 .nav {
@@ -52,62 +57,71 @@
   flex: 1;
 }
 
+/* Nav items: left accent border when active, no background */
 .navItem {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-sec);
-  transition: background 120ms, color 120ms;
+  gap: 12px;
+  padding: 11px 10px;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  font-size: 13.5px;
+  font-weight: 450;
+  letter-spacing: 0.1px;
+  color: var(--ink3, var(--text-ter));
+  transition: color 120ms;
 }
 
-.navItem:hover { background: var(--bg); color: var(--text); }
-.navItem.active { background: var(--brand-light); color: var(--brand); font-weight: 600; }
+.navItem:hover { color: var(--ink, var(--text)); }
+.navItem.active {
+  border-left-color: var(--accent, var(--brand));
+  color: var(--ink, var(--text));
+  font-weight: 600;
+}
 
 .navIcon { display: flex; align-items: center; flex-shrink: 0; }
 
 .sidebarBottom {
-  padding: 12px 10px 6px;
-  border-top: 1px solid var(--border);
-  margin-top: 8px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--line, var(--border));
 }
 
 .userEmail {
   font-size: 12px;
-  color: var(--text-ter);
-  margin-bottom: 8px;
+  color: var(--ink3, var(--text-ter));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: 0.2px;
 }
 
 .signOut {
   width: 100%;
-  padding: 7px 10px;
+  margin-top: 12px;
+  padding: 9px 12px;
   background: transparent;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2, var(--border-strong));
   border-radius: 8px;
   font-size: 13px;
-  color: var(--text-sec);
-  transition: background 120ms;
+  font-weight: 500;
+  color: var(--ink2, var(--text-sec));
+  transition: border-color 120ms, color 120ms;
 }
 
-.signOut:hover { background: var(--bg); color: var(--text); }
+.signOut:hover { border-color: var(--ink, var(--text)); color: var(--ink, var(--text)); }
 
+/* ── Main content area ── */
 .main {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 32px;
-  max-width: 900px;
+  padding: 40px 48px;
+  max-width: 960px;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
 
-/* Mobile top bar - hidden on desktop */
+/* ── Mobile top bar (hidden on desktop) ── */
 .mobileTopBar {
   display: none;
 }
@@ -117,12 +131,12 @@
 }
 
 .mobileTitle {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
 }
 
-/* Mobile tab bar - hidden on desktop */
+/* ── Mobile tab bar (hidden on desktop) ── */
 .mobileTabBar {
   display: none;
 }
@@ -131,10 +145,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   font-size: 10px;
   font-weight: 500;
-  color: var(--text-ter);
+  letter-spacing: 0.2px;
+  color: var(--ink3, var(--text-ter));
   background: none;
   border: none;
   padding: 6px 0;
@@ -143,28 +158,29 @@
 }
 
 .tabItem.tabActive {
-  color: var(--brand);
+  color: var(--accent, var(--brand));
+  font-weight: 600;
 }
 
+/* Square-ish FAB (not round), no shadow */
 .tabFab {
   width: 48px;
   height: 48px;
-  border-radius: 50%;
-  background: var(--brand);
-  border: none;
+  border-radius: 10px;
+  background: var(--accent, var(--brand));
+  border: 1px solid var(--accent, var(--brand));
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(47, 125, 92, 0.3);
-  margin-top: -16px;
-  transition: transform 120ms, box-shadow 120ms;
+  margin-top: -4px;
+  transition: transform 120ms;
 }
 
 .tabFab:active {
-  transform: scale(0.92);
+  transform: scale(0.95);
 }
 
-/* Mobile styles */
+/* ── Mobile styles ── */
 @media (max-width: 768px) {
   .sidebar { display: none; }
 
@@ -177,11 +193,13 @@
 
   .mobileTopBar {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    padding: 16px 16px 8px;
-    padding-top: calc(16px + env(safe-area-inset-top));
-    background: var(--bg);
+    gap: 12px;
+    padding: 20px 20px 14px;
+    padding-top: calc(20px + env(safe-area-inset-top));
+    background: var(--paper, var(--bg));
+    border-bottom: 1px solid var(--line, var(--border));
     flex-shrink: 0;
     z-index: 100;
   }
@@ -190,12 +208,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--card);
-    border: 1px solid var(--border);
+    width: 38px;
+    height: 38px;
+    border-radius: 19px;
+    background: var(--paper, var(--card));
+    border: 1px solid var(--line2, var(--border));
     flex-shrink: 0;
+    margin-top: 2px;
   }
 
   .mobileTabBar {
@@ -204,9 +223,9 @@
     justify-content: space-around;
     flex-shrink: 0;
     z-index: 100;
-    background: var(--card);
-    border-top: 1px solid var(--border);
-    padding: 8px 0;
+    background: var(--paper, var(--card));
+    border-top: 1px solid var(--line, var(--border));
+    padding: 8px 4px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom));
   }
 
@@ -216,7 +235,7 @@
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
-    padding: 8px 16px 16px;
+    padding: 8px 20px 20px;
     max-width: none;
   }
 }

@@ -128,7 +128,10 @@ export default function ProductsPage() {
       />
 
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.5 }}>{t('products.title')}</h1>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 1.6, textTransform: 'uppercase', color: 'var(--ink3, var(--text-ter))' }}>{t('products.title')}</div>
+          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{t('products.title')}</h1>
+        </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Button variant="secondary" onClick={() => photoInputRef.current?.click()} disabled={photoLoading}>
             <IconCamera color="var(--brand)" size={16} /> {photoLoading ? t('products.analyzing') : t('products.addByPhoto')}
@@ -140,7 +143,7 @@ export default function ProductsPage() {
       </div>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10 }}>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, height: 42, padding: '0 12px', background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8 }}>
           <IconSearch color="var(--text-ter)" size={16} />
           <input
             placeholder={t('products.searchPlaceholder')}
@@ -165,12 +168,13 @@ export default function ProductsPage() {
           <IconPlus color="#fff" size={20} />
         </button>
       </div>
-      <div style={{ display: 'flex', gap: 4 }}>
+      <div style={{ display: 'flex' }}>
         {(['all', 'catalog', 'mine'] as const).map(t2 => (
           <button key={t2} onClick={() => setTab(t2)} style={{
-            padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
-            background: tab === t2 ? 'var(--brand-light)' : 'var(--bg)',
-            color: tab === t2 ? 'var(--brand)' : 'var(--text-sec)',
+            padding: '10px 2px', marginRight: 24, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+            background: 'transparent',
+            borderBottom: tab === t2 ? '2px solid var(--accent, var(--brand))' : '2px solid transparent',
+            color: tab === t2 ? 'var(--accent, var(--brand))' : 'var(--text-sec)',
           }}>
             {tabLabels[t2]}
           </button>
@@ -194,9 +198,9 @@ export default function ProductsPage() {
               <div style={{ fontWeight: 500 }}>{p.name}</div>
               <div style={{ fontSize: 12, color: 'var(--text-sec)', display: 'flex', gap: 8, marginTop: 2 }}>
                 <span>{fmt(p.kcal)} {t('common.kcal')}</span>
-                <span style={{ color: 'var(--protein)' }}>P {fmt(p.protein)}g</span>
-                <span style={{ color: 'var(--fat)' }}>F {fmt(p.fat)}g</span>
-                <span style={{ color: 'var(--carbs)' }}>C {fmt(p.carbs)}g</span>
+                <span style={{ color: 'var(--ink2, var(--text-sec))' }}>P {fmt(p.protein)}g</span>
+                <span style={{ color: 'var(--ink2, var(--text-sec))' }}>F {fmt(p.fat)}g</span>
+                <span style={{ color: 'var(--ink2, var(--text-sec))' }}>C {fmt(p.carbs)}g</span>
               </div>
             </div>
             <span style={{

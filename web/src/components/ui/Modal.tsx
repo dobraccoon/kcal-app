@@ -15,7 +15,6 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
     return () => document.removeEventListener('keydown', handler);
   }, [onClose]);
 
-  // Prevent background scroll on mobile when modal is open
   useEffect(() => {
     const scrollable = document.querySelector('main');
     if (scrollable) {
@@ -29,7 +28,7 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
       className="modal-backdrop"
       style={{
         position: 'fixed', inset: 0, zIndex: 200,
-        background: 'rgba(0,0,0,0.4)',
+        background: 'rgba(18,18,14,0.42)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         padding: 16,
         animation: 'fadeIn 150ms ease',
@@ -41,8 +40,7 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
       <div className="modal-content" style={{
         background: 'var(--card)',
         border: '1px solid var(--border)',
-        borderRadius: 16,
-        boxShadow: '0 16px 48px rgba(0,0,0,0.12)',
+        borderRadius: 12,
         width: '100%',
         maxWidth,
         maxHeight: '90vh',
@@ -57,16 +55,16 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
           borderBottom: '1px solid var(--border)',
           flexShrink: 0,
         }}>
-          <h2 style={{ fontSize: 17, fontWeight: 700 }}>{title}</h2>
+          <h2 style={{ fontSize: 17, fontWeight: 600 }}>{title}</h2>
           <button
             onClick={onClose}
             className="modal-close-btn"
             style={{
-              width: 32, height: 32, borderRadius: 8, border: 'none',
-              background: 'var(--bg)', cursor: 'pointer', fontSize: 18, color: 'var(--text-sec)',
+              width: 32, height: 32, borderRadius: 7, border: 'none',
+              background: 'transparent', cursor: 'pointer', color: 'var(--ink3, var(--text-sec))',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}
-          ><IconClose color="var(--text-sec)" size={16} /></button>
+          ><IconClose color="var(--ink3, var(--text-sec))" size={16} /></button>
         </div>
         <div style={{ overflow: 'auto', flex: 1, WebkitOverflowScrolling: 'touch', touchAction: 'pan-y', overscrollBehavior: 'contain' }}>
           {children}
