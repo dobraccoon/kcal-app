@@ -13,7 +13,7 @@
   --line2: #DEDDD6;
   --accent: #1A8A5A;
   --accent-soft: #EAF3EE;
-  --danger: #C54A3E;
+  --danger: #D6453C;
 
   /* ── Backward-compat aliases (existing components use these) ── */
   --bg: var(--paper2);
@@ -49,7 +49,7 @@ html {
   --line2: #3A3A33;
   --accent: #2FA56E;
   --accent-soft: #16291F;
-  --danger: #E05A4E;
+  --danger: #E5675F;
 
   --bg: var(--paper2);
   --card: var(--paper);
@@ -101,6 +101,15 @@ a { color: inherit; text-decoration: none; }
 /* Utility: responsive visibility */
 .mobile-only { display: none; }
 
+/* Dashboard hero: ring + macro table, flat Swiss layout (per design mock) */
+.dash-hero { display: grid; grid-template-columns: 230px 1fr; gap: 48px; padding: 28px 0 32px; align-items: center; }
+.dash-ring { display: flex; flex-direction: column; align-items: flex-start; }
+.dash-macros { border-left: 1px solid var(--line); padding-left: 48px; display: flex; flex-direction: column; justify-content: center; }
+.dash-meal-row { display: grid; grid-template-columns: 180px 1fr auto; align-items: center; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.dash-meal-head { display: flex; flex-direction: column; gap: 3px; cursor: pointer; }
+.dash-meal-actions { display: flex; gap: 4px; opacity: 0.35; transition: opacity 150ms; }
+.dash-meal-row:hover .dash-meal-actions { opacity: 1; }
+
 /* Animations */
 @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -110,9 +119,13 @@ a { color: inherit; text-decoration: none; }
   .desktop-only { display: none !important; }
   .mobile-only { display: flex !important; }
 
-  /* Calorie card: stack vertically on mobile */
-  .calorie-card { flex-direction: column !important; gap: 16px !important; padding: 16px !important; }
-  .calorie-card > div { width: 100%; }
+  /* Dashboard hero stacks vertically on mobile */
+  .dash-hero { display: flex; flex-direction: column; gap: 24px; padding: 4px 0 8px; align-items: stretch; }
+  .dash-ring { align-items: center; text-align: center; }
+  .dash-macros { border-left: none; border-top: 1px solid var(--line); padding: 24px 0 0; }
+  .dash-meal-row { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 16px 0; }
+  .dash-meal-head { flex-direction: row; justify-content: space-between; align-items: center; }
+  .dash-meal-actions { opacity: 1; justify-content: flex-end; }
 
   /* Modal: full-screen on mobile */
   .modal-backdrop { padding: 0 !important; }

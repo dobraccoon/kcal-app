@@ -22,7 +22,7 @@ export default function ProgressRing({ value, max, size = 120, stroke = 6, color
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={bg} strokeWidth={stroke} />
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none"
-          stroke={over ? '#D6453C' : color}
+          stroke={over ? 'var(--danger)' : color}
           strokeWidth={stroke}
           strokeDasharray={circ}
           strokeDashoffset={offset}

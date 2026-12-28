@@ -4,13 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { getMeals, getProfile, deleteMeal } from '../api';
 import { today, dateLabel, fmt } from '../utils/format';
 import type { Meal } from '../types';
-import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import ProgressRing from '../components/ui/ProgressRing';
 import MacroBar from '../components/ui/MacroBar';
-import MealChip from '../components/ui/MealChip';
 import AddMealModal from '../components/AddMealModal';
-import { IconPlus, IconEdit, IconTrash } from '../components/ui/Icons';
+import { IconPlus, IconEdit, IconTrash, IconDish } from '../components/ui/Icons';
 
 export default function DashboardPage() {
   const { t } = useTranslation();
@@ -46,87 +44,84 @@ export default function DashboardPage() {
   const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
-      <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', animation: 'fadeIn 200ms ease' }}>
+      <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 24 }}>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 1.6, textTransform: 'uppercase' }}>{t('dashboard.overview')}</div>
-          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{dateLabel(date)}</h1>
+          <div style={eyebrow}>{t('dashboard.overview')}</div>
+          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8, marginTop: 8 }}>{dateLabel(date)}</h1>
         </div>
         <Button variant="outline" onClick={() => setAddModal({})}>
           <IconPlus color="currentColor" size={16} /> {t('dashboard.addMeal')}
         </Button>
       </div>
-      <div className="desktop-only" style={{ height: 1, background: 'var(--ink, var(--text))', marginTop: 16 }} />
+      <div className="desktop-only" style={{ height: 1, background: 'var(--ink, var(--text))' }} />
 
-      {/* Calorie card */}
-      <Card className="calorie-card" style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
-        <ProgressRing
-          value={totals.kcal}
-          max={limit || 2000}
-          size={156} stroke={6}
-          over={over}
-          label={fmt(totals.kcal)}
-          sublabel={limit ? `of ${limit}` : t('common.kcal')}
-        />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: 0.5, color: 'var(--text-sec)', textTransform: 'uppercase' }}>{t('dashboard.calories')}</div>
-          <div style={{ fontSize: 14, color: 'var(--text-sec)' }}>
-            {limit
-              ? over
-                ? <><b style={{ color: 'var(--danger)' }}>{t('dashboard.kcalOver', { count: fmt(totals.kcal - limit) })}</b></>
-                : <><b style={{ color: 'var(--text)' }}>{t('dashboard.kcalLeft', { count: fmt(limit - totals.kcal) })}</b></>
-              : <span>{t('dashboard.noCalorieLimit')}</span>
-            }
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 4 }}>
-            <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
-            <MacroBar label={t('macros.fat')} value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
-            <MacroBar label={t('macros.carbs')} value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
+      {/* Calorie ring + macro table (flat, per design mock) */}
+      <div className="dash-hero">
+        <div className="dash-ring">
+          <ProgressRing
+            value={totals.kcal}
+            max={limit || 2000}
+            size={156} stroke={6}
+            over={over}
+            label={fmt(totals.kcal)}
+            sublabel={limit ? `/ ${fmt(limit)}` : t('common.kcal')}
+          />
+          <div style={{ marginTop: 20 }}>
+            <div style={eyebrow}>{t('dashboard.calories')}</div>
+            <div style={{ fontSize: 14, color: 'var(--ink2, var(--text-sec))', marginTop: 7, ...NUM }}>
+              {limit
+                ? over
+                  ? <b style={{ color: 'var(--danger)' }}>{t('dashboard.kcalOver', { count: fmt(totals.kcal - limit) })}</b>
+                  : <b style={{ color: 'var(--ink, var(--text))' }}>{t('dashboard.kcalLeft', { count: fmt(limit - totals.kcal) })}</b>
+                : <span>{t('dashboard.noCalorieLimit')}</span>
+              }
+            </div>
           </div>
         </div>
-      </Card>
+        <div className="dash-macros">
+          <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} divider />
+          <MacroBar label={t('macros.fat')} value={totals.fat} goal={profile?.fatGoal} divider />
+          <MacroBar label={t('macros.carbs')} value={totals.carbs} goal={profile?.carbsGoal} />
+        </div>
+      </div>
+
+      <div style={{ height: 1, background: 'var(--line, var(--border))' }} />
 
       {/* Meals */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.6, color: 'var(--text-sec)', textTransform: 'uppercase', marginBottom: 6 }}>
-          {t('dashboard.meals')}
+      <div style={{ paddingTop: 24 }}>
+        <div style={{ ...eyebrow, marginBottom: 4 }}>
+          {t('dashboard.meals')} — {dateLabel(date)}
         </div>
         {meals.length === 0 && (
-          <Card style={{ padding: 32, textAlign: 'center' }}>
-            <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'center', opacity: 0.3 }}>
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none">
-                <path d="M3 12a9 9 0 0118 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-                <path d="M2 12h20M5 16h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/>
-              </svg>
+          <div style={{ padding: '48px 0', textAlign: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 14, color: 'var(--ink3, var(--text-ter))' }}>
+              <IconDish color="currentColor" size={34} />
             </div>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>{t('dashboard.noMeals')}</div>
-            <div style={{ fontSize: 13, color: 'var(--text-sec)', marginBottom: 16 }}>{t('dashboard.noMealsHint')}</div>
-            <Button size="sm" onClick={() => setAddModal({})}>{t('dashboard.addMeal')}</Button>
-          </Card>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>{t('dashboard.noMeals')}</div>
+            <div style={{ fontSize: 13, color: 'var(--ink3, var(--text-ter))', marginTop: 5, marginBottom: 20 }}>{t('dashboard.noMealsHint')}</div>
+            <Button variant="outline" size="sm" onClick={() => setAddModal({})}>
+              <IconPlus color="currentColor" size={15} /> {t('dashboard.addMeal')}
+            </Button>
+          </div>
         )}
-        {mealTypes.map(type => {
-          const typeMeals = meals.filter(m => m.type === type);
-          if (typeMeals.length === 0) return null;
-          return (
-            <MealGroup
-              key={type}
-              type={type}
-              meals={typeMeals}
-              onEdit={(meal) => setAddModal({ meal })}
-              onDelete={(id) => { if (confirm(t('dashboard.deleteMeal'))) deleteMutation.mutate(id); }}
-              onAdd={() => setAddModal({ type })}
-            />
-          );
-        })}
+        {mealTypes.map(type =>
+          meals.filter(m => m.type === type).map(meal => (
+            <MealRow key={meal.id} meal={meal}
+              onEdit={() => setAddModal({ meal })}
+              onDelete={() => { if (confirm(t('dashboard.deleteMeal'))) deleteMutation.mutate(meal.id); }} />
+          ))
+        )}
         {meals.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 22 }}>
             {mealTypes.filter(t => !meals.some(m => m.type === t)).map(type => (
               <button key={type} onClick={() => setAddModal({ type })} style={{
-                padding: '7px 14px', background: 'transparent',
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                padding: '8px 14px', background: 'transparent',
                 border: '1px solid var(--line2, var(--border-strong))', borderRadius: 7,
-                fontSize: 13, color: 'var(--text-sec)', cursor: 'pointer', fontFamily: 'inherit',
+                fontSize: 13, fontWeight: 500, color: 'var(--ink2, var(--text-sec))', cursor: 'pointer', fontFamily: 'inherit',
               }}>
-                + {t(`meals.${type}`)}
+                <IconPlus color="currentColor" size={14} /> {t(`meals.${type}`)}
               </button>
             ))}
           </div>
@@ -146,64 +141,40 @@ export default function DashboardPage() {
   );
 }
 
-function MealGroup({ type, meals, onEdit, onDelete, onAdd }: {
-  type: string; meals: Meal[];
-  onEdit: (m: Meal) => void; onDelete: (id: number) => void; onAdd: () => void;
-}) {
+function MealRow({ meal, onEdit, onDelete }: { meal: Meal; onEdit: () => void; onDelete: () => void; }) {
   const { t } = useTranslation();
-  const typeKcal = meals.reduce((s, m) => s + m.totalKcal, 0);
+  const itemsText = meal.items.map(it => `${it.name} ${it.grams}${t('common.grams')}`).join('  ·  ');
   return (
-    <Card style={{ overflow: 'hidden', marginBottom: 8 }}>
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '12px 16px', borderBottom: '1px solid var(--border)',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <MealChip type={type} size="sm" />
-          <span style={{ fontSize: 12, color: 'var(--text-ter)' }}>{fmt(typeKcal)} {t('common.kcal')}</span>
-        </div>
-        <button onClick={onAdd} style={{ background: 'none', border: 'none', color: 'var(--brand)', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}>
-          <IconPlus color="var(--brand)" size={14} /> {t('common.add')}
-        </button>
+    <div className="dash-meal-row">
+      <div className="dash-meal-head" onClick={onEdit}>
+        <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: -0.2, color: 'var(--ink, var(--text))' }}>
+          {t(`meals.${meal.type}`)}
+        </span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent, var(--brand))', ...NUM }}>
+          {fmt(meal.totalKcal)} {t('common.kcal')}
+        </span>
       </div>
-      {meals.map((meal, i) => (
-        <MealRow key={meal.id} meal={meal} isLast={i === meals.length - 1}
-          onEdit={() => onEdit(meal)} onDelete={() => onDelete(meal.id)} />
-      ))}
-    </Card>
-  );
-}
-
-function MealRow({ meal, isLast, onEdit, onDelete }: { meal: Meal; isLast: boolean; onEdit: () => void; onDelete: () => void; }) {
-  return (
-    <div style={{
-      padding: '12px 16px',
-      borderBottom: isLast ? 'none' : '1px solid var(--border)',
-      display: 'flex', alignItems: 'center', gap: 12,
-      cursor: 'pointer',
-    }} onClick={onEdit}>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {meal.items.map(it => `${it.name} ${it.grams}g`).join(' · ')}
-        </div>
-        <div style={{ display: 'flex', gap: 10, marginTop: 4, fontSize: 12 }}>
-          <b>{fmt(meal.totalKcal)} kcal</b>
-          <span style={{ color: 'var(--ink2, var(--text-sec))' }}>P {fmt(meal.totalProtein)}g</span>
-          <span style={{ color: 'var(--ink2, var(--text-sec))' }}>F {fmt(meal.totalFat)}g</span>
-          <span style={{ color: 'var(--ink2, var(--text-sec))' }}>C {fmt(meal.totalCarbs)}g</span>
-        </div>
+      <div style={{ fontSize: 13.5, color: 'var(--ink2, var(--text-sec))', lineHeight: 1.5, cursor: 'pointer' }} onClick={onEdit}>
+        {itemsText}
       </div>
-      <div style={{ display: 'flex', gap: 4 }}>
+      <div className="dash-meal-actions">
         <button onClick={(e) => { e.stopPropagation(); onEdit(); }} style={iconBtnStyle}>
-          <IconEdit color="var(--text-ter)" size={16} />
+          <IconEdit color="var(--text-ter)" size={15} />
         </button>
         <button onClick={(e) => { e.stopPropagation(); onDelete(); }} style={iconBtnStyle}>
-          <IconTrash color="var(--danger)" size={16} />
+          <IconTrash color="var(--danger)" size={15} />
         </button>
       </div>
     </div>
   );
 }
+
+const NUM = { fontVariantNumeric: 'tabular-nums', fontFeatureSettings: '"tnum"' } as const;
+
+const eyebrow: React.CSSProperties = {
+  fontSize: 11, fontWeight: 600, letterSpacing: 1.6,
+  textTransform: 'uppercase', color: 'var(--ink3, var(--text-ter))',
+};
 
 const iconBtnStyle: React.CSSProperties = {
   width: 30, height: 30, borderRadius: 7, border: 'none', background: 'transparent',

@@ -50,8 +50,8 @@ export default function StatsPage() {
       {/* Date navigation - desktop */}
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-sec)', letterSpacing: 1.6, textTransform: 'uppercase' }}>{t('stats.title')}</div>
-          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{dateLabel(date)}</h1>
+          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink3, var(--text-ter))', letterSpacing: 1.6, textTransform: 'uppercase' }}>{t('stats.title')}</div>
+          <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8, marginTop: 8 }}>{dateLabel(date)}</h1>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {date !== todayStr && (
@@ -96,15 +96,17 @@ export default function StatsPage() {
         )}
       </div>
 
-      <Card className="calorie-card" style={{ padding: 24, display: 'flex', alignItems: 'center', gap: 32 }}>
-        <ProgressRing value={totals.kcal} max={limit || 2000} size={156} stroke={6} over={over}
-          label={fmt(totals.kcal)} sublabel={limit ? `of ${limit}` : t('common.kcal')} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} color="var(--protein)" />
-          <MacroBar label={t('macros.fat')} value={totals.fat} goal={profile?.fatGoal} color="var(--fat)" />
-          <MacroBar label={t('macros.carbs')} value={totals.carbs} goal={profile?.carbsGoal} color="var(--carbs)" />
+      <div className="dash-hero">
+        <div className="dash-ring">
+          <ProgressRing value={totals.kcal} max={limit || 2000} size={156} stroke={6} over={over}
+            label={fmt(totals.kcal)} sublabel={limit ? `/ ${fmt(limit)}` : t('common.kcal')} />
         </div>
-      </Card>
+        <div className="dash-macros">
+          <MacroBar label={t('macros.protein')} value={totals.protein} goal={profile?.proteinGoal} divider />
+          <MacroBar label={t('macros.fat')} value={totals.fat} goal={profile?.fatGoal} divider />
+          <MacroBar label={t('macros.carbs')} value={totals.carbs} goal={profile?.carbsGoal} />
+        </div>
+      </div>
 
       {meals.length === 0 ? (
         <Card style={{ padding: 32, textAlign: 'center' }}>

@@ -20,8 +20,8 @@ export default function Layout() {
   const NAV_ITEMS = [
     { to: '/', label: t('nav.dashboard'), Icon: IconHome, end: true },
     { to: '/stats', label: t('nav.statistics'), Icon: IconChart },
-    { to: '/products', label: t('nav.products'), Icon: IconApple },
     { to: '/dishes', label: t('nav.dishes'), Icon: IconDish },
+    { to: '/products', label: t('nav.products'), Icon: IconApple },
     { to: '/profile', label: t('nav.profile'), Icon: IconUser },
   ];
 
