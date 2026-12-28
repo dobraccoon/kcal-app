@@ -10,7 +10,7 @@ import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
-import NumericInput from '../components/ui/NumericInput';
+import MacroFields from '../components/ui/MacroFields';
 import { IconPlus, IconSearch, IconEdit, IconTrash, IconSparkle, IconCamera } from '../components/ui/Icons';
 
 interface FormState { name: string; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; }
@@ -49,29 +49,51 @@ export default function ProductsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
 
+  // guards against an outdated async response overwriting newer user input
+  const requestSeq = useRef(0);
+
+  const sourceHint = (source: string, clarification?: string | null) => {
+    const parts: string[] = [];
+    const key = ({ LABEL: 'products.sourceLabel', ESTIMATED: 'products.sourceEstimated',
+                   UNKNOWN: 'products.sourceUnknown', CATALOG: 'products.sourceCatalog' } as Record<string, string>)[source];
+    if (key) parts.push(t(key));
+    if (clarification) parts.push(clarification);
+    return parts.join(' · ');
+  };
+
   const handleAiAutofill = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || aiLoading) return;
+    const seq = ++requestSeq.current;
     setAiLoading(true);
     setAiError('');
+    setPhotoHint('');
     try {
       const result = await lookupNutrition(form.name);
-      setForm(f => ({ ...f, kcal: result.kcal, protein: result.protein, fat: result.fat, carbs: result.carbs }));
+      if (seq !== requestSeq.current) return; // stale response
+      if (result.source !== 'UNKNOWN') {
+        setForm(f => ({ ...f, kcal: result.kcal, protein: result.protein, fat: result.fat, carbs: result.carbs }));
+      }
+      setPhotoHint(sourceHint(result.source,
+        result.requiresClarification ? result.clarificationQuestion : null));
     } catch {
-      setAiError(t('products.aiError'));
+      if (seq === requestSeq.current) setAiError(t('products.aiError'));
     } finally {
-      setAiLoading(false);
+      if (seq === requestSeq.current) setAiLoading(false);
     }
   };
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || photoLoading) return;
+    const seq = ++requestSeq.current;
     setPhotoLoading(true);
     setPhotoHint('');
     setAiError('');
     try {
       const compressed = await compressImages(Array.from(files));
-      const result = await identifyProduct(compressed);
+      // the search text, if any, refines recognition (variant, preparation)
+      const result = await identifyProduct(compressed, search);
+      if (seq !== requestSeq.current) return; // stale response
       setForm({
         name: result.name || '',
         kcal: result.nutritionFound ? result.kcal : null,
@@ -79,15 +101,22 @@ export default function ProductsPage() {
         fat: result.nutritionFound ? result.fat : null,
         carbs: result.nutritionFound ? result.carbs : null,
       });
-      if (!result.nutritionFound) {
-        setPhotoHint(t('products.nutritionNotFound'));
+      if (result.nutritionFound) {
+        setPhotoHint(sourceHint(result.source,
+          result.requiresClarification ? result.clarificationQuestion : null));
+      } else {
+        setPhotoHint(result.requiresClarification && result.clarificationQuestion
+          ? result.clarificationQuestion
+          : t('products.nutritionNotFound'));
       }
       setModal('new');
     } catch {
-      setAiError(t('products.aiError'));
-      setModal('new');
+      if (seq === requestSeq.current) {
+        setAiError(t('products.aiError'));
+        setModal('new');
+      }
     } finally {
-      setPhotoLoading(false);
+      if (seq === requestSeq.current) setPhotoLoading(false);
       if (photoInputRef.current) photoInputRef.current.value = '';
     }
   };
@@ -255,12 +284,10 @@ export default function ProductsPage() {
                 {aiError && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 2 }}>{aiError}</div>}
               </div>
             )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <NumericInput label={t('products.caloriesPer100g')} nullable decimal min={0} value={form.kcal} onChange={v => setForm(f => ({ ...f, kcal: v }))} />
-              <NumericInput label={t('products.proteinG')} nullable decimal min={0} value={form.protein} onChange={v => setForm(f => ({ ...f, protein: v }))} />
-              <NumericInput label={t('products.fatG')} nullable decimal min={0} value={form.fat} onChange={v => setForm(f => ({ ...f, fat: v }))} />
-              <NumericInput label={t('products.carbsG')} nullable decimal min={0} value={form.carbs} onChange={v => setForm(f => ({ ...f, carbs: v }))} />
-            </div>
+            <MacroFields
+              kcal={form.kcal} protein={form.protein} fat={form.fat} carbs={form.carbs}
+              onChange={(field, v) => setForm(f => ({ ...f, [field]: v }))}
+            />
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <Button variant="secondary" onClick={() => setModal(null)}>{t('common.cancel')}</Button>
               <Button onClick={save} disabled={!form.name || createMut.isPending || updateMut.isPending}>{t('common.save')}</Button>

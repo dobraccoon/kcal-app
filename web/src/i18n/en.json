@@ -17,7 +17,8 @@
     "g": "g",
     "per100g": "per 100g",
     "createAndAdd": "Create \"{{name}}\" and add",
-    "quickCreate": "Quick create product"
+    "quickCreate": "Quick create product",
+    "grams": "g"
   },
   "auth": {
     "signIn": "Sign In",
@@ -78,7 +79,13 @@
     "addByPhoto": "Add by photo",
     "analyzing": "Analyzing photos...",
     "photoHint": "Take a photo or choose from gallery",
-    "nutritionNotFound": "Nutrition not found on photo. Use AI auto-fill or enter manually."
+    "nutritionNotFound": "Nutrition not found on photo. Use AI auto-fill or enter manually.",
+    "sourceLabel": "Values from the package label",
+    "sourceEstimated": "Approximate estimate",
+    "sourceUnknown": "Product not recognized",
+    "sourceCatalog": "From your catalog",
+    "per100g": "Nutritional values per 100 g",
+    "calories": "Calories"
   },
   "dishes": {
     "title": "Dishes",

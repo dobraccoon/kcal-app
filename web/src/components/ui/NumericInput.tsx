@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, CSSProperties } from 'react';
 
 interface BaseProps {
+  id?: string;
   min?: number;
   max?: number;
   decimal?: boolean;
@@ -24,7 +25,7 @@ interface NullableProps extends BaseProps {
 type Props = RequiredProps | NullableProps;
 
 export default function NumericInput(props: Props) {
-  const { value, onChange, min = 0, max, decimal = false, placeholder, style, label, nullable } = props as RequiredProps & { nullable?: boolean };
+  const { id, value, onChange, min = 0, max, decimal = false, placeholder, style, label, nullable } = props as RequiredProps & { nullable?: boolean };
   const [display, setDisplay] = useState(() => value != null && value !== 0 ? String(value) : (nullable ? '' : (value === 0 ? '' : '')));
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -96,6 +97,7 @@ export default function NumericInput(props: Props) {
   const input = (
     <input
       ref={inputRef}
+      id={id}
       type="text"
       inputMode={decimal ? 'decimal' : 'numeric'}
       pattern={decimal ? '[0-9]*[.,]?[0-9]*' : '[0-9]*'}
@@ -123,7 +125,7 @@ export default function NumericInput(props: Props) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-sec)' }}>{label}</label>
+      <label htmlFor={id} style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-sec)' }}>{label}</label>
       {input}
     </div>
   );

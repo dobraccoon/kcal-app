@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createProduct, lookupNutrition, identifyProduct } from '../api';
+import type { NutritionSource } from '../api';
 import { compressImages } from '../utils/compressImage';
 import type { Product } from '../types';
-import NumericInput from './ui/NumericInput';
+import MacroFields from './ui/MacroFields';
 import Button from './ui/Button';
 import { IconPlus, IconSparkle, IconCamera } from './ui/Icons';
 
@@ -17,6 +18,11 @@ export default function CreateProductInline({ name, onCreated }: Props) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [productName, setProductName] = useState(name);
+
+  // follow the search text while collapsed; once expanded the user's edits win
+  useEffect(() => {
+    if (!expanded) setProductName(name);
+  }, [name, expanded]);
   const [kcal, setKcal] = useState<number | null>(null);
   const [protein, setProtein] = useState<number | null>(null);
   const [fat, setFat] = useState<number | null>(null);
@@ -26,46 +32,72 @@ export default function CreateProductInline({ name, onCreated }: Props) {
   const [aiError, setAiError] = useState('');
   const [photoHint, setPhotoHint] = useState('');
   const photoInputRef = useRef<HTMLInputElement>(null);
+  // guards against an outdated async response overwriting newer user input
+  const requestSeq = useRef(0);
   const qc = useQueryClient();
 
+  const sourceHint = (source: NutritionSource, clarification?: string | null) => {
+    const parts: string[] = [];
+    const key = { LABEL: 'products.sourceLabel', ESTIMATED: 'products.sourceEstimated',
+                  UNKNOWN: 'products.sourceUnknown', CATALOG: 'products.sourceCatalog' }[source];
+    if (key) parts.push(t(key));
+    if (clarification) parts.push(clarification);
+    return parts.join(' · ');
+  };
+
   const handleAiAutofill = async () => {
+    if (aiLoading || !productName.trim()) return;
+    const seq = ++requestSeq.current;
     setAiLoading(true);
     setAiError('');
+    setPhotoHint('');
     try {
       const result = await lookupNutrition(productName);
-      setKcal(result.kcal);
-      setProtein(result.protein);
-      setFat(result.fat);
-      setCarbs(result.carbs);
+      if (seq !== requestSeq.current) return; // stale response
+      if (result.source !== 'UNKNOWN') {
+        setKcal(result.kcal);
+        setProtein(result.protein);
+        setFat(result.fat);
+        setCarbs(result.carbs);
+      }
+      setPhotoHint(sourceHint(result.source,
+        result.requiresClarification ? result.clarificationQuestion : null));
     } catch {
-      setAiError(t('products.aiError'));
+      if (seq === requestSeq.current) setAiError(t('products.aiError'));
     } finally {
-      setAiLoading(false);
+      if (seq === requestSeq.current) setAiLoading(false);
     }
   };
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || photoLoading) return;
+    const seq = ++requestSeq.current;
     setPhotoLoading(true);
     setPhotoHint('');
     setAiError('');
     try {
       const compressed = await compressImages(Array.from(files));
-      const result = await identifyProduct(compressed);
+      // the typed name refines recognition (product variant, preparation method)
+      const result = await identifyProduct(compressed, productName);
+      if (seq !== requestSeq.current) return; // stale response
       if (result.name) setProductName(result.name);
       if (result.nutritionFound) {
         setKcal(result.kcal);
         setProtein(result.protein);
         setFat(result.fat);
         setCarbs(result.carbs);
+        setPhotoHint(sourceHint(result.source,
+          result.requiresClarification ? result.clarificationQuestion : null));
       } else {
-        setPhotoHint(t('products.nutritionNotFound'));
+        setPhotoHint(result.requiresClarification && result.clarificationQuestion
+          ? result.clarificationQuestion
+          : t('products.nutritionNotFound'));
       }
     } catch {
-      setAiError(t('products.aiError'));
+      if (seq === requestSeq.current) setAiError(t('products.aiError'));
     } finally {
-      setPhotoLoading(false);
+      if (seq === requestSeq.current) setPhotoLoading(false);
       if (photoInputRef.current) photoInputRef.current.value = '';
     }
   };
@@ -126,12 +158,11 @@ export default function CreateProductInline({ name, onCreated }: Props) {
       </div>
       {photoHint && <div style={{ fontSize: 11, color: 'orange', marginTop: -4 }}>{photoHint}</div>}
       {aiError && <div style={{ fontSize: 11, color: 'var(--danger)', marginTop: -4 }}>{aiError}</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <NumericInput nullable decimal min={0} value={kcal} onChange={setKcal} placeholder={t('common.kcal')} style={{ padding: '7px 10px', fontSize: 14 }} />
-        <NumericInput nullable decimal min={0} value={protein} onChange={setProtein} placeholder={t('macros.protein')} style={{ padding: '7px 10px', fontSize: 14 }} />
-        <NumericInput nullable decimal min={0} value={fat} onChange={setFat} placeholder={t('macros.fat')} style={{ padding: '7px 10px', fontSize: 14 }} />
-        <NumericInput nullable decimal min={0} value={carbs} onChange={setCarbs} placeholder={t('macros.carbs')} style={{ padding: '7px 10px', fontSize: 14 }} />
-      </div>
+      <MacroFields
+        compact
+        kcal={kcal} protein={protein} fat={fat} carbs={carbs}
+        onChange={(field, v) => ({ kcal: setKcal, protein: setProtein, fat: setFat, carbs: setCarbs }[field])(v)}
+      />
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <Button variant="secondary" size="sm" onClick={() => setExpanded(false)}>{t('common.cancel')}</Button>
         <Button size="sm" onClick={() => mutation.mutate()} disabled={mutation.isPending}>
