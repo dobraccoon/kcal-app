@@ -15,7 +15,7 @@ import { IconDownload, IconUpload, IconCheck, IconUser } from '../components/ui/
 
 export default function ProfilePage() {
   const { t, i18n } = useTranslation();
-  const { clearAuth, user } = useAuth();
+  const { clearAuth, user, singleUser } = useAuth();
   const { mode: themeMode, setTheme } = useTheme();
   const qc = useQueryClient();
   const { data: profile } = useQuery({ queryKey: ['profile'], queryFn: getProfile });
@@ -102,7 +102,7 @@ export default function ProfilePage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, animation: 'fadeIn 200ms ease' }}>
       <div className="desktop-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1 style={{ fontSize: 34, fontWeight: 600, letterSpacing: -0.8 }}>{t('profile.title')}</h1>
-        <Button variant="secondary" onClick={clearAuth}>{t('nav.signOut')}</Button>
+        {!singleUser && <Button variant="secondary" onClick={clearAuth}>{t('nav.signOut')}</Button>}
       </div>
 
       {/* Avatar */}
@@ -251,14 +251,14 @@ export default function ProfilePage() {
       </Card>
 
       {/* Sign out - mobile only (desktop has it in the title row) */}
-      <button className="mobile-only" onClick={clearAuth} style={{
+      {!singleUser && <button className="mobile-only" onClick={clearAuth} style={{
         width: '100%', padding: '14px', border: '1px solid var(--danger)',
         borderRadius: 8, background: 'transparent', cursor: 'pointer',
         fontSize: 15, fontWeight: 600, color: 'var(--danger)',
         marginTop: 4,
       }}>
         {t('nav.signOut')}
-      </button>
+      </button>}
     </div>
   );
 }

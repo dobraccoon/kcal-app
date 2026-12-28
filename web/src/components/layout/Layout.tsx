@@ -13,7 +13,7 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 export default function Layout() {
-  const { clearAuth, user } = useAuth();
+  const { clearAuth, user, singleUser } = useAuth();
   const { t } = useTranslation();
   const location = useLocation();
 
@@ -62,7 +62,9 @@ export default function Layout() {
         </nav>
         <div className={styles.sidebarBottom}>
           <div className={styles.userEmail}>{user?.email}</div>
-          <button className={styles.signOut} onClick={clearAuth}>{t('nav.signOut')}</button>
+          {!singleUser && (
+            <button className={styles.signOut} onClick={clearAuth}>{t('nav.signOut')}</button>
+          )}
         </div>
       </aside>
 

@@ -38,6 +38,10 @@ springdoc:
     operationsSorter: method
 
 app:
+  auth:
+    # When set, the API authenticates every request as this user and
+    # register/login return 404. Intended for private single-user deployments.
+    single-user-email: ${SINGLE_USER_EMAIL:}
   ai:
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}

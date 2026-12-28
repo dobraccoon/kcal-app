@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { authStore } from '../store/auth';
+import { authStore, SINGLE_USER } from '../store/auth';
 
 export function useAuth() {
   const state = useSyncExternalStore(authStore.subscribe, authStore.get);
   return {
     ...state,
-    isAuthenticated: !!state.token,
+    isAuthenticated: SINGLE_USER || !!state.token,
+    singleUser: SINGLE_USER,
     setAuth: authStore.setAuth,
     clearAuth: authStore.clearAuth,
   };

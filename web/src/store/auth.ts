@@ -1,4 +1,9 @@
 import type { User } from '../types';
+import { api } from '../api/client';
+
+// Single-user deployments: the backend authenticates every request itself,
+// so the UI skips the auth screen entirely.
+export const SINGLE_USER = import.meta.env.VITE_SINGLE_USER === 'true';
 
 // Minimal reactive store using module-level state + useSyncExternalStore
 let _state: { token: string | null; user: User | null } = {
@@ -23,3 +28,13 @@ export const authStore = {
   },
   subscribe: (fn: () => void) => { _listeners.add(fn); return () => _listeners.delete(fn); },
 };
+
+// In single-user mode fetch the profile once so the UI can show the email.
+if (SINGLE_USER && !_state.user) {
+  api.get<User>('/auth/me')
+    .then(({ data }) => {
+      _state = { ..._state, user: data };
+      _listeners.forEach(fn => fn());
+    })
+    .catch(() => {});
+}
