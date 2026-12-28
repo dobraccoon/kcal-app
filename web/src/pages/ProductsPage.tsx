@@ -11,7 +11,9 @@ import Modal from '../components/ui/Modal';
 import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
 import MacroFields from '../components/ui/MacroFields';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconSparkle, IconCamera } from '../components/ui/Icons';
+import ConfirmSheet from '../components/ui/ConfirmSheet';
+import { showToast } from '../components/ui/Toast';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconSparkle, IconCamera, IconClose } from '../components/ui/Icons';
 
 interface FormState { name: string; kcal: number | null; protein: number | null; fat: number | null; carbs: number | null; }
 const empty: FormState = { name: '', kcal: null, protein: null, fat: null, carbs: null };
@@ -21,6 +23,7 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<'all' | 'catalog' | 'mine'>('all');
   const [modal, setModal] = useState<Product | 'new' | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Product | null>(null);
   const [form, setForm] = useState<FormState>(empty);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
@@ -48,6 +51,17 @@ export default function ProductsPage() {
     mutationFn: deleteProduct,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
+
+  const deleteWithUndo = (p: Product) => {
+    const snapshot = { name: p.name, kcal: p.kcal, protein: p.protein, fat: p.fat, carbs: p.carbs };
+    deleteMut.mutate(p.id, {
+      onSuccess: () => showToast({
+        text: t('common.deleted'),
+        actionLabel: t('common.undo'),
+        onAction: () => createProduct(snapshot).then(() => qc.invalidateQueries({ queryKey: ['products'] })),
+      }),
+    });
+  };
 
   // guards against an outdated async response overwriting newer user input
   const requestSeq = useRef(0);
@@ -180,9 +194,16 @@ export default function ProductsPage() {
             onChange={e => setSearch(e.target.value)}
             style={{ flex: 1, border: 'none', outline: 'none', background: 'transparent', fontSize: 14, color: 'var(--text)', fontFamily: 'inherit' }}
           />
+          {search && (
+            <button onClick={() => setSearch('')} aria-label="clear" style={{
+              width: 32, height: 32, margin: '0 -6px 0 0', border: 'none', background: 'transparent',
+              cursor: 'pointer', color: 'var(--ink3, var(--text-ter))',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 7,
+            }}><IconClose size={15} /></button>
+          )}
         </div>
         <button className="mobile-only" onClick={() => photoInputRef.current?.click()} disabled={photoLoading} style={{
-          width: 42, height: 42, borderRadius: 10,
+          width: 44, height: 44, borderRadius: 10,
           background: 'var(--card)', cursor: 'pointer', border: '1px solid var(--border)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           opacity: photoLoading ? 0.5 : 1,
@@ -190,7 +211,7 @@ export default function ProductsPage() {
           <IconCamera color="var(--brand)" size={20} />
         </button>
         <button className="mobile-only" onClick={openNew} style={{
-          width: 42, height: 42, borderRadius: 10, border: 'none',
+          width: 44, height: 44, borderRadius: 10, border: 'none',
           background: 'var(--brand)', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
         }}>
@@ -200,7 +221,7 @@ export default function ProductsPage() {
       <div style={{ display: 'flex' }}>
         {(['all', 'catalog', 'mine'] as const).map(t2 => (
           <button key={t2} onClick={() => setTab(t2)} style={{
-            padding: '10px 2px', marginRight: 24, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+            minHeight: 44, padding: '10px 6px', marginRight: 20, border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
             background: 'transparent',
             borderBottom: tab === t2 ? '2px solid var(--accent, var(--brand))' : '2px solid transparent',
             color: tab === t2 ? 'var(--accent, var(--brand))' : 'var(--text-sec)',
@@ -244,7 +265,7 @@ export default function ProductsPage() {
                 <button onClick={() => openEdit(p)} style={iconBtnStyle}>
                   <IconEdit color="var(--text-ter)" size={16} />
                 </button>
-                <button onClick={() => { if (confirm(t('common.delete') + '?')) deleteMut.mutate(p.id); }} style={iconBtnStyle}>
+                <button onClick={() => setConfirmDelete(p)} style={iconBtnStyle}>
                   <IconTrash color="var(--danger)" size={16} />
                 </button>
               </div>
@@ -252,6 +273,15 @@ export default function ProductsPage() {
           </div>
         ))}
       </Card>
+
+      {confirmDelete && (
+        <ConfirmSheet
+          title={t('products.deleteProduct')}
+          message={t('common.undoHint')}
+          onConfirm={() => { deleteWithUndo(confirmDelete); setConfirmDelete(null); }}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
 
       {photoLoading && (
         <Modal title={t('products.analyzing')} onClose={() => {}} maxWidth={340}>
@@ -300,6 +330,6 @@ export default function ProductsPage() {
 }
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+  width: 44, height: 44, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

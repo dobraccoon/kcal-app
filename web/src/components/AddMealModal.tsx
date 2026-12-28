@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getProducts, getDishes, createMeal, updateMeal } from '../api';
+import { getProducts, getDishes, createMeal, updateMeal, deleteMeal } from '../api';
 import type { Meal, SearchItem } from '../types';
 import CreateProductInline from './CreateProductInline';
 import Button from './ui/Button';
+import ConfirmSheet from './ui/ConfirmSheet';
+import { showToast } from './ui/Toast';
 import ProdIcon from './ui/ProdIcon';
 import { fmt } from '../utils/format';
 import { IconSearch, IconPlus, IconClose, IconTrash } from './ui/Icons';
@@ -39,6 +41,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
   );
   const [search, setSearch] = useState('');
   const [picking, setPicking] = useState<SearchItem | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const { data: products = [] } = useQuery({ queryKey: ['products', search], queryFn: () => getProducts(search) });
   const { data: dishes = [] } = useQuery({ queryKey: ['dishes', search], queryFn: () => getDishes(search) });
@@ -57,6 +60,22 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
     },
     onSuccess: onSaved,
   });
+
+  const doDelete = () => {
+    if (!initialMeal) return;
+    const snapshot = {
+      date: initialMeal.date, type: initialMeal.type,
+      items: initialMeal.items.map(it => ({ kind: it.kind, referenceId: it.referenceId, grams: it.grams })),
+    };
+    deleteMeal(initialMeal.id).then(() => {
+      showToast({
+        text: t('dashboard.mealDeleted'),
+        actionLabel: t('common.undo'),
+        onAction: () => createMeal(snapshot).then(onSaved),
+      });
+      onSaved();
+    });
+  };
 
   const addItem = (item: SearchItem, grams: number) => {
     setRows(r => [...r, { key: `${item.kind}-${item.id}-${Date.now()}`, item, grams }]);
@@ -96,13 +115,12 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           {initialMeal ? t('meals.editMeal') : t('meals.newMeal')}
         </div>
         {initialMeal && (
-          <Button variant="danger" size="sm" onClick={() => {
-            if (confirm(t('common.delete') + '?')) { save.mutate(); onClose(); }
-          }}>
+          <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>
             <IconTrash size={16} /> <span className="desktop-only">{t('common.delete')}</span>
           </Button>
         )}
-        <Button variant="solid" onClick={() => save.mutate()} disabled={rows.length === 0 || save.isPending}>
+        {/* on mobile the primary CTA lives in a sticky bottom bar (thumb zone) */}
+        <Button className="desktop-only" variant="solid" onClick={() => save.mutate()} disabled={rows.length === 0 || save.isPending}>
           {save.isPending ? t('common.saving') : t('common.save')}
         </Button>
       </div>
@@ -116,7 +134,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
             const active = type === ty;
             return (
               <button key={ty} onClick={() => setType(ty)} style={{
-                padding: '12px 8px',
+                minHeight: 44, padding: '12px 8px',
                 border: `1px solid ${active ? 'var(--accent)' : 'var(--line2, var(--border))'}`,
                 background: active ? 'var(--accent-soft, var(--brand-light))' : 'transparent',
                 color: 'var(--ink, var(--text))',
@@ -151,7 +169,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                       <div style={{ fontSize: 14, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {row.item.name}
                       </div>
-                      <div style={{ fontSize: 12, color: 'var(--ink3, var(--text-ter))', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
+                      <div style={{ fontSize: 12, color: 'var(--ink2, var(--text-sec))', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
                         {fmt(calc.kcal)} {t('common.kcal')} · P {fmt(calc.p)} · F {fmt(calc.f)} · C {fmt(calc.c)}
                       </div>
                     </div>
@@ -227,6 +245,13 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
               fontSize: 14, color: 'var(--ink, var(--text))', fontFamily: 'inherit',
             }}
           />
+          {search && (
+            <button onClick={() => setSearch('')} aria-label="clear" style={{
+              width: 32, height: 32, margin: '0 -6px 0 0', border: 'none', background: 'transparent',
+              cursor: 'pointer', color: 'var(--ink3, var(--text-ter))',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 7,
+            }}><IconClose size={15} /></button>
+          )}
         </div>
 
         {/* Product/dish picker — flat rows */}
@@ -270,7 +295,7 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
                     }}>{t('meals.tagDish')}</span>
                   )}
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--ink3, var(--text-ter))', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
+                <div style={{ fontSize: 12, color: 'var(--ink2, var(--text-sec))', marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
                   {fmt(item.kcalPer100)} {t('common.kcal')} · P {fmt(item.proteinPer100)} · F {fmt(item.fatPer100)} · C {fmt(item.carbsPer100)} · {t('common.per100g')}
                 </div>
               </div>
@@ -281,6 +306,29 @@ export default function AddMealModal({ initialMeal, initialType, defaultDate, on
           ))}
         </div>
       </div>
+
+      {/* Sticky save CTA — mobile only, thumb zone, with running total */}
+      <div className="mobile-only" style={{
+        flexShrink: 0, padding: '12px 20px', borderTop: '1px solid var(--line, var(--border))',
+        paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))',
+        background: 'var(--paper, var(--card))',
+      }}>
+        <Button variant="solid" size="lg" onClick={() => save.mutate()}
+          disabled={rows.length === 0 || save.isPending}
+          style={{ width: '100%' }}>
+          {save.isPending ? t('common.saving')
+            : `${t('common.save')}${rows.length ? ` · ${rows.length} · ${fmt(totals.kcal)} ${t('common.kcal')}` : ''}`}
+        </Button>
+      </div>
+
+      {confirmDelete && (
+        <ConfirmSheet
+          title={t('dashboard.deleteMeal')}
+          message={t('common.undoHint')}
+          onConfirm={() => { setConfirmDelete(false); doDelete(); }}
+          onClose={() => setConfirmDelete(false)}
+        />
+      )}
 
       {/* Grams entry sheet */}
       {picking && (
@@ -340,22 +388,26 @@ function GramSheet({ item, onClose, onConfirm }: { item: SearchItem; onClose: ()
         <div style={{ padding: 18 }}>
           {/* Weight input */}
           <div style={eyebrow}>{t('meals.weight')}</div>
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            border: '1px solid var(--line2, var(--border))', borderRadius: 10,
-            height: 64, marginTop: 10,
-          }}>
-            <input autoFocus type="number" value={grams}
-              onChange={e => setGrams(Number(e.target.value) || 0)}
-              onKeyDown={e => { if (e.key === 'Enter' && g > 0) onConfirm(g); }}
-              style={{
-                width: 130, textAlign: 'right', fontSize: 32, fontWeight: 600,
-                border: 'none', outline: 'none', background: 'transparent',
-                color: 'var(--ink, var(--text))', fontFamily: 'inherit',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            />
-            <span style={{ fontSize: 17, color: 'var(--ink3, var(--text-ter))', marginLeft: 8 }}>{t('common.g')}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+            {/* ±10 g steppers — faster than the keyboard for small corrections */}
+            <button onClick={() => setGrams(v => Math.max(5, (Number(v) || 0) - 10))} aria-label="-10" style={stepperBtn}>−</button>
+            <div style={{
+              flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              border: '1px solid var(--line2, var(--border))', borderRadius: 10, height: 64,
+            }}>
+              <input autoFocus type="number" value={grams}
+                onChange={e => setGrams(Number(e.target.value) || 0)}
+                onKeyDown={e => { if (e.key === 'Enter' && g > 0) onConfirm(g); }}
+                style={{
+                  width: 110, textAlign: 'right', fontSize: 32, fontWeight: 600,
+                  border: 'none', outline: 'none', background: 'transparent',
+                  color: 'var(--ink, var(--text))', fontFamily: 'inherit',
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              />
+              <span style={{ fontSize: 17, color: 'var(--ink3, var(--text-ter))', marginLeft: 8 }}>{t('common.g')}</span>
+            </div>
+            <button onClick={() => setGrams(v => (Number(v) || 0) + 10)} aria-label="+10" style={stepperBtn}>+</button>
           </div>
 
           {/* Preset chips */}
@@ -364,7 +416,7 @@ function GramSheet({ item, onClose, onConfirm }: { item: SearchItem; onClose: ()
               const active = g === val;
               return (
                 <button key={val} onClick={() => setGrams(val)} style={{
-                  flex: 1, padding: '9px 0',
+                  flex: 1, padding: '9px 0', minHeight: 40,
                   border: `1px solid ${active ? 'var(--accent)' : 'var(--line2, var(--border))'}`,
                   background: active ? 'var(--accent-soft, var(--brand-light))' : 'var(--paper, var(--card))',
                   color: active ? 'var(--accent)' : 'var(--ink2, var(--text-sec))',
@@ -418,8 +470,15 @@ const eyebrow: React.CSSProperties = {
   textTransform: 'uppercase', color: 'var(--ink3, var(--text-ter))',
 };
 
+const stepperBtn: React.CSSProperties = {
+  width: 48, height: 48, flexShrink: 0, borderRadius: 10,
+  border: '1px solid var(--line2, var(--border))', background: 'var(--paper, var(--card))',
+  color: 'var(--ink, var(--text))', fontSize: 22, fontWeight: 500,
+  cursor: 'pointer', fontFamily: 'inherit',
+};
+
 const iconBtn: React.CSSProperties = {
-  width: 32, height: 32, borderRadius: 7, border: 'none',
+  width: 44, height: 44, borderRadius: 8, border: 'none',
   background: 'transparent', cursor: 'pointer',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
   color: 'var(--ink3, var(--text-ter))',

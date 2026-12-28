@@ -1,5 +1,6 @@
 import { Outlet, NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import ToastHost from '../ui/Toast';
 import { useAuth } from '../../hooks/useAuth';
 import { IconHome, IconChart, IconApple, IconDish, IconUser, IconPlus } from '../ui/Icons';
 import styles from './Layout.module.css';
@@ -79,6 +80,8 @@ export default function Layout() {
       <main className={styles.main}>
         <Outlet />
       </main>
+
+      <ToastHost />
 
       {/* Mobile bottom tab bar */}
       <nav className={styles.mobileTabBar}>

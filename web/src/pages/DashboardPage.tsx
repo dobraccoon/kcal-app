@@ -1,19 +1,22 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getMeals, getProfile, deleteMeal } from '../api';
+import { getMeals, getProfile, deleteMeal, createMeal } from '../api';
 import { today, dateLabel, fmt } from '../utils/format';
 import type { Meal } from '../types';
 import Button from '../components/ui/Button';
 import ProgressRing from '../components/ui/ProgressRing';
 import MacroBar from '../components/ui/MacroBar';
 import AddMealModal from '../components/AddMealModal';
+import ConfirmSheet from '../components/ui/ConfirmSheet';
+import { showToast } from '../components/ui/Toast';
 import { IconPlus, IconEdit, IconTrash, IconDish } from '../components/ui/Icons';
 
 export default function DashboardPage() {
   const { t } = useTranslation();
   const [date] = useState(today());
   const [addModal, setAddModal] = useState<{ meal?: Meal; type?: string } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<Meal | null>(null);
   const qc = useQueryClient();
 
   const { data: meals = [] } = useQuery({ queryKey: ['meals', date], queryFn: () => getMeals(date) });
@@ -23,6 +26,20 @@ export default function DashboardPage() {
     mutationFn: deleteMeal,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['meals'] }),
   });
+
+  const deleteWithUndo = (meal: Meal) => {
+    const snapshot = {
+      date: meal.date, type: meal.type,
+      items: meal.items.map(it => ({ kind: it.kind, referenceId: it.referenceId, grams: it.grams })),
+    };
+    deleteMutation.mutate(meal.id, {
+      onSuccess: () => showToast({
+        text: t('dashboard.mealDeleted'),
+        actionLabel: t('common.undo'),
+        onAction: () => createMeal(snapshot).then(() => qc.invalidateQueries({ queryKey: ['meals'] })),
+      }),
+    });
+  };
 
   // Listen for FAB event from mobile tab bar
   useEffect(() => {
@@ -109,7 +126,7 @@ export default function DashboardPage() {
           meals.filter(m => m.type === type).map(meal => (
             <MealRow key={meal.id} meal={meal}
               onEdit={() => setAddModal({ meal })}
-              onDelete={() => { if (confirm(t('dashboard.deleteMeal'))) deleteMutation.mutate(meal.id); }} />
+              onDelete={() => setConfirmDelete(meal)} />
           ))
         )}
         {meals.length > 0 && (
@@ -128,6 +145,14 @@ export default function DashboardPage() {
         )}
       </div>
 
+      {confirmDelete && (
+        <ConfirmSheet
+          title={t('dashboard.deleteMeal')}
+          message={t('common.undoHint')}
+          onConfirm={() => { deleteWithUndo(confirmDelete); setConfirmDelete(null); }}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
       {addModal && (
         <AddMealModal
           initialMeal={addModal.meal}
@@ -177,6 +202,6 @@ const eyebrow: React.CSSProperties = {
 };
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 7, border: 'none', background: 'transparent',
+  width: 44, height: 44, borderRadius: 8, border: 'none', background: 'transparent',
   cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

@@ -9,6 +9,9 @@ const _listeners = new Set<() => void>();
 function applyTheme() {
   const resolved = _mode === 'system' ? (mq.matches ? 'dark' : 'light') : _mode;
   document.documentElement.setAttribute('data-theme', resolved);
+  // keep the browser/PWA chrome color in sync with the actual theme
+  const color = resolved === 'dark' ? '#1A1A17' : '#FAFAF8';
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', color));
 }
 
 // React to OS theme changes when in system mode

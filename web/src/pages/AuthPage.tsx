@@ -87,7 +87,8 @@ export default function AuthPage() {
               onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}
               style={{
                 background: 'none', border: 'none', cursor: 'pointer',
-                color: 'var(--text-sec)', fontSize: 13,
+                color: 'var(--text-sec)', fontSize: 13, fontWeight: 600,
+                padding: 12, minHeight: 44, fontFamily: 'inherit',
               }}
             >
               {mode === 'login' ? t('auth.signUp') : t('auth.signIn')}

@@ -11,6 +11,8 @@ import ProdIcon from '../components/ui/ProdIcon';
 import { fmt } from '../utils/format';
 import NumericInput from '../components/ui/NumericInput';
 import CreateProductInline from '../components/CreateProductInline';
+import ConfirmSheet from '../components/ui/ConfirmSheet';
+import { showToast } from '../components/ui/Toast';
 import { IconPlus, IconSearch, IconEdit, IconTrash } from '../components/ui/Icons';
 
 interface IngRow { productId: number; productName: string; grams: number; }
@@ -18,6 +20,7 @@ interface IngRow { productId: number; productName: string; grams: number; }
 export default function DishesPage() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<Dish | null>(null);
   const [modal, setModal] = useState<Dish | 'new' | null>(null);
   const [dishName, setDishName] = useState('');
   const [ingredients, setIngredients] = useState<IngRow[]>([]);
@@ -39,6 +42,17 @@ export default function DishesPage() {
     mutationFn: deleteDish,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['dishes'] }),
   });
+
+  const deleteWithUndo = (dish: Dish) => {
+    const snapshot = { name: dish.name, ingredients: dish.ingredients.map(i => ({ productId: i.productId, grams: Number(i.grams) })) };
+    deleteMut.mutate(dish.id, {
+      onSuccess: () => showToast({
+        text: t('common.deleted'),
+        actionLabel: t('common.undo'),
+        onAction: () => createDish(snapshot).then(() => qc.invalidateQueries({ queryKey: ['dishes'] })),
+      }),
+    });
+  };
 
   const openNew = () => { setDishName(''); setIngredients([]); setModal('new'); };
   const openEdit = (d: Dish) => {
@@ -113,7 +127,7 @@ export default function DishesPage() {
               <button onClick={() => openEdit(dish)} style={iconBtnStyle}>
                 <IconEdit color="var(--text-ter)" size={16} />
               </button>
-              <button onClick={() => { if (confirm(t('dishes.deleteDish'))) deleteMut.mutate(dish.id); }} style={iconBtnStyle}>
+              <button onClick={() => setConfirmDelete(dish)} style={iconBtnStyle}>
                 <IconTrash color="var(--danger)" size={16} />
               </button>
             </div>
@@ -130,6 +144,14 @@ export default function DishesPage() {
         ))}
       </div>
 
+      {confirmDelete && (
+        <ConfirmSheet
+          title={t('dishes.deleteDish')}
+          message={t('common.undoHint')}
+          onConfirm={() => { deleteWithUndo(confirmDelete); setConfirmDelete(null); }}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
       {modal && (
         <Modal title={modal === 'new' ? t('dishes.newDish') : t('dishes.editDish')} onClose={() => setModal(null)} maxWidth={540}>
           <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -213,6 +235,6 @@ export default function DishesPage() {
 }
 
 const iconBtnStyle: React.CSSProperties = {
-  width: 30, height: 30, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
+  width: 44, height: 44, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer',
   display: 'flex', alignItems: 'center', justifyContent: 'center',
 };

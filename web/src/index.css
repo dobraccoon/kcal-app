@@ -119,6 +119,19 @@ a { color: inherit; text-decoration: none; }
   .desktop-only { display: none !important; }
   .mobile-only { display: flex !important; }
 
+  /* Confirmation becomes a bottom sheet on mobile */
+  .confirm-overlay { align-items: flex-end !important; padding: 0 !important; }
+  .confirm-box {
+    max-width: none !important;
+    border-radius: 16px 16px 0 0 !important;
+    padding: 20px 20px calc(24px + env(safe-area-inset-bottom)) !important;
+  }
+  .confirm-actions { flex-direction: column !important; }
+  .confirm-actions > button { width: 100%; }
+
+  /* Toast sits above the mobile tab bar */
+  .toast-host { bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+
   /* Dashboard hero stacks vertically on mobile */
   .dash-hero { display: flex; flex-direction: column; gap: 24px; padding: 4px 0 8px; align-items: stretch; }
   .dash-ring { align-items: center; text-align: center; }

@@ -60,7 +60,7 @@ export default function Modal({ title, onClose, children, maxWidth = 560 }: Prop
             onClick={onClose}
             className="modal-close-btn"
             style={{
-              width: 32, height: 32, borderRadius: 7, border: 'none',
+              width: 40, height: 40, borderRadius: 8, border: 'none',
               background: 'transparent', cursor: 'pointer', color: 'var(--ink3, var(--text-sec))',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}

@@ -18,7 +18,10 @@
     "per100g": "per 100g",
     "createAndAdd": "Create \"{{name}}\" and add",
     "quickCreate": "Quick create product",
-    "grams": "g"
+    "grams": "g",
+    "undo": "Undo",
+    "deleted": "Deleted",
+    "undoHint": "You can undo right after deleting."
   },
   "auth": {
     "signIn": "Sign In",
@@ -49,7 +52,8 @@
     "noMeals": "No meals logged today",
     "noMealsHint": "Tap + to add your first meal",
     "addMeal": "Add meal",
-    "deleteMeal": "Delete meal?"
+    "deleteMeal": "Delete meal?",
+    "mealDeleted": "Meal deleted"
   },
   "stats": {
     "title": "Statistics",
@@ -85,7 +89,8 @@
     "sourceUnknown": "Product not recognized",
     "sourceCatalog": "From your catalog",
     "per100g": "Nutritional values per 100 g",
-    "calories": "Calories"
+    "calories": "Calories",
+    "deleteProduct": "Delete this product?"
   },
   "dishes": {
     "title": "Dishes",
