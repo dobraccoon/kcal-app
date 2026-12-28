@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - kcal_postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -30,6 +30,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS}
+      SINGLE_USER_EMAIL: ${SINGLE_USER_EMAIL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       ANTHROPIC_PROXY_ENABLED: ${ANTHROPIC_PROXY_ENABLED:-false}
       ANTHROPIC_PROXY_HOST: ${ANTHROPIC_PROXY_HOST:-}
@@ -38,7 +39,7 @@ services:
       ANTHROPIC_PROXY_PASSWORD: ${ANTHROPIC_PROXY_PASSWORD:-}
       LOG_DIR: /app/logs
     ports:
-      - "8083:8080"
+      - "127.0.0.1:8083:8080"
     volumes:
       - kcal_server_logs:/app/logs
     depends_on:
@@ -51,10 +52,11 @@ services:
       context: ./web
       dockerfile: Dockerfile
       args:
-        VITE_BASE_PATH: kcal
+        VITE_BASE_PATH: ${KCAL_BASE_PATH:-kcal}
+        VITE_SINGLE_USER: ${SINGLE_USER_MODE:-false}
     container_name: kcal-web
     ports:
-      - "3083:80"
+      - "127.0.0.1:3083:80"
     depends_on:
       - server
     restart: unless-stopped

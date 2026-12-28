@@ -1,0 +1,17 @@
+# KCal routes — imported into the main Caddyfile inside the `route` block,
+# after forward_proxy and before file_server.
+# __BASE_PATH__ is replaced by deploy.sh with KCAL_BASE_PATH from .env.prod;
+# requests to any other path fall through to the probe-resistance file_server,
+# so scanners can't tell the app exists.
+
+redir /__BASE_PATH__ /__BASE_PATH__/ 301
+
+handle /__BASE_PATH__/api/* {
+	uri strip_prefix /__BASE_PATH__
+	reverse_proxy 127.0.0.1:8083
+}
+
+handle /__BASE_PATH__/* {
+	uri strip_prefix /__BASE_PATH__
+	reverse_proxy 127.0.0.1:3083
+}

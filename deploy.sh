@@ -9,9 +9,11 @@ if [[ -f "${DEPLOY_ENV_FILE}" ]]; then
 fi
 
 REMOTE_USER="${DEPLOY_USER:-dobraccoon}"
-REMOTE_HOST="${DEPLOY_HOST:-your-server-ip}"
+REMOTE_HOST="${DEPLOY_HOST:-85.120.144.105}"
 REMOTE_DIR="${DEPLOY_DIR:-/home/${REMOTE_USER}/kcal-app}"
+PUBLIC_HOST="${PUBLIC_HOST:-${REMOTE_HOST}}"
 SSH_TARGET="${REMOTE_USER}@${REMOTE_HOST}"
+ROOT_TARGET="root@${REMOTE_HOST}"
 COMPOSE_FILE="docker-compose.prod.yml"
 ENV_FILE=".env.prod"
 PROJECT_NAME="kcal"
@@ -21,8 +23,8 @@ ssh_cmd() {
   ssh "${SSH_TARGET}" "$@"
 }
 
-ssh_sudo() {
-  ssh -t "${SSH_TARGET}" "$@"
+ssh_root() {
+  ssh "${ROOT_TARGET}" "$@"
 }
 
 check_env_file() {
@@ -32,15 +34,38 @@ check_env_file() {
   fi
 }
 
-setup_host_nginx() {
-  echo "==> Setting up host nginx..."
-  ssh_sudo "which nginx >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq nginx)"
-  ssh_sudo "sudo rm -f /etc/nginx/sites-enabled/default && sudo ln -sf ${REMOTE_DIR}/nginx/kcal.conf /etc/nginx/sites-enabled/kcal.conf && sudo nginx -t && sudo systemctl reload nginx"
-  echo "    Host nginx configured and reloaded."
+get_base_path() {
+  local bp
+  bp=$(grep -E '^KCAL_BASE_PATH=' "${ENV_FILE}" 2>/dev/null | cut -d= -f2)
+  echo "${bp:-kcal}"
+}
+
+setup_caddy_route() {
+  # Base path comes from .env.prod (KCAL_BASE_PATH) so the secret stays out of git
+  local base_path
+  base_path=$(get_base_path)
+  echo "==> Installing /${base_path} route into Caddy..."
+  sed "s|__BASE_PATH__|${base_path}|g" ./caddy/kcal.caddy.template > /tmp/kcal.caddy.rendered
+  rsync -az /tmp/kcal.caddy.rendered "${ROOT_TARGET}:/etc/caddy/kcal.caddy"
+  rm -f /tmp/kcal.caddy.rendered
+  # Add the import line once, right before the file_server fallback inside `route`
+  ssh_root "grep -q 'import /etc/caddy/kcal.caddy' /etc/caddy/Caddyfile || \
+    (cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak.\$(date +%s) && \
+     sed -i 's|^\\(\\s*\\)file_server {|\\1import /etc/caddy/kcal.caddy\\n\\n\\1file_server {|' /etc/caddy/Caddyfile)"
+  ssh_root "/usr/local/bin/caddy validate --config /etc/caddy/Caddyfile >/dev/null && systemctl reload caddy"
+  echo "    Caddy route installed and reloaded."
 }
 
 # ─── Commands ──────────────────────────────────────────────────
 case "${1:-deploy}" in
+  setup)
+    echo "==> Installing Docker on ${REMOTE_HOST} (as root)..."
+    ssh_root "command -v docker >/dev/null 2>&1 || (apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2)"
+    ssh_root "usermod -aG docker ${REMOTE_USER} && systemctl enable --now docker"
+    setup_caddy_route
+    echo "==> Setup complete."
+    ;;
+
   stop)
     echo "==> Stopping kcal containers on ${REMOTE_HOST}..."
     ssh_cmd "cd ${REMOTE_DIR} && docker compose -f ${COMPOSE_FILE} --env-file ${ENV_FILE} -p ${PROJECT_NAME} down"
@@ -62,6 +87,11 @@ case "${1:-deploy}" in
       --exclude 'node_modules' \
       --exclude 'target' \
       --exclude 'dist' \
+      --exclude 'venv' \
+      --exclude 'logs' \
+      --exclude 'logs-*' \
+      --exclude 'screenshots' \
+      --exclude 'bugs' \
       --exclude '.env.local' \
       --exclude '.env.deploy' \
       --exclude 'mobile' \
@@ -81,17 +111,16 @@ case "${1:-deploy}" in
     echo "==> Cleaning up old images..."
     ssh_cmd "docker image prune -f || true"
 
+    setup_caddy_route
+
     echo ""
     echo "==> Deploy complete!"
-    echo "    UI:  http://${REMOTE_HOST}/kcal"
-    echo "    API: http://${REMOTE_HOST}/kcal/api"
+    echo "    UI:  https://${PUBLIC_HOST}/$(get_base_path)/"
+    echo "    API: https://${PUBLIC_HOST}/$(get_base_path)/api"
     ;;
 
-  nginx)
-    echo "==> Syncing nginx config only..."
-    rsync -az ./nginx/ "${SSH_TARGET}:${REMOTE_DIR}/nginx/"
-    setup_host_nginx
-    echo "==> Done."
+  caddy)
+    setup_caddy_route
     ;;
 
   logs)
@@ -109,15 +138,16 @@ case "${1:-deploy}" in
     ;;
 
   *)
-    echo "Usage: ./deploy.sh [deploy|start|stop|logs|nginx]"
+    echo "Usage: ./deploy.sh [setup|deploy|start|stop|logs|caddy]"
     echo ""
+    echo "  setup   - One-time server prep: install Docker, add /kcal route to Caddy"
     echo "  deploy  - Full deploy: sync, rebuild, restart (default)"
     echo "  start   - Start existing containers"
     echo "  stop    - Stop running containers"
     echo "  logs    - Download server logs to local directory"
-    echo "  nginx   - Update and reload host nginx config only"
+    echo "  caddy   - Update and reload the Caddy /kcal route only"
     echo ""
-    echo "Configuration: create .env.deploy with DEPLOY_USER, DEPLOY_HOST, DEPLOY_DIR"
+    echo "Configuration: create .env.deploy with DEPLOY_USER, DEPLOY_HOST, DEPLOY_DIR, PUBLIC_HOST"
     exit 1
     ;;
 esac

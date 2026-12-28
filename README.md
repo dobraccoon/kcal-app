@@ -8,7 +8,7 @@ A full-stack web application for tracking daily nutrition: calories, protein, fa
 kcal-app/
 ├── server/              # Java 21 + Spring Boot 3.2 + PostgreSQL
 ├── web/                 # React 18 + TypeScript + Vite (PWA)
-├── nginx/               # Production nginx config
+├── caddy/               # Caddy route snippet (/kcal on the host)
 ├── docker-compose.yml   # Local development
 ├── docker-compose.prod.yml
 ├── deploy.sh            # One-command deploy to VPS
@@ -81,11 +81,13 @@ Opens at **http://localhost:3000** with proxy to backend.
 
 ```bash
 # Create .env.prod and .env.deploy with production values
-# Then run:
+# First time on a fresh server (installs Docker, adds /kcal route to Caddy):
+./deploy.sh setup
+# Then:
 ./deploy.sh deploy
 ```
 
-The deploy script syncs the project to the server via rsync, uploads `.env.prod`, and runs `docker compose` with `--env-file .env.prod`.
+The deploy script syncs the project to the server via rsync, uploads `.env.prod`, and runs `docker compose` with `--env-file .env.prod`. TLS is terminated by the host Caddy, which routes `https://<host>/kcal/` → web container (127.0.0.1:3083) and `https://<host>/kcal/api/` → server container (127.0.0.1:8083).
 
 Deploy configuration is read from `.env.deploy`:
 
@@ -93,9 +95,10 @@ Deploy configuration is read from `.env.deploy`:
 DEPLOY_USER=your-ssh-user
 DEPLOY_HOST=your-server-ip
 DEPLOY_DIR=/home/your-ssh-user/kcal-app
+PUBLIC_HOST=your-domain.tld   # domain with a valid TLS cert (needed for PWA install)
 ```
 
-Available commands: `./deploy.sh [deploy|start|stop|logs|nginx]`
+Available commands: `./deploy.sh [setup|deploy|start|stop|logs|caddy]`
 
 ---
 
