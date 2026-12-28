@@ -3,63 +3,50 @@ package com.kcal.ai;
 import com.kcal.exception.AiServiceException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 
+/**
+ * Food recognition from photo(s), optionally with a user clarification note
+ * ("гречка без масла", "творог 5%") that refines the product and preparation
+ * method. One stateless LLM call per request.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ProductVisionModule {
 
+    private static final int MAX_NOTE_LENGTH = 300;
+
     private final LlmClient llmClient;
+    private final NutritionValidator validator;
+    private final AiCallLogger aiCallLogger;
 
-    @Value("${app.ai.anthropic.model}")
-    private String model;
+    public RecognitionOutcome identify(List<LlmClient.ImageInput> images, String userNote) {
+        String note = userNote == null ? "" : userNote.trim();
+        if (note.length() > MAX_NOTE_LENGTH) {
+            note = note.substring(0, MAX_NOTE_LENGTH);
+        }
+        boolean hasNote = !note.isEmpty();
 
-    private static final String SYSTEM_PROMPT = """
-            You are a food product analyzer. You receive one or more photos of a food product \
-            (front label, nutrition facts label, ingredients list, etc.).
-
-            Your task:
-            1. Identify the product name from the packaging/label
-            2. Extract nutritional values PER 100 GRAMS from the nutrition facts label if visible
-
-            Rules:
-            - "name": the product name as written on the package (keep original language)
-            - If a nutrition facts table is visible and readable, extract kcal, protein, fat, carbs \
-              per 100g and set "nutrition_found" to true
-            - If nutrition values are given per serving, recalculate to per 100g
-            - If no nutrition label is visible or values are unreadable, set "nutrition_found" to false \
-              and set kcal/protein/fat/carbs to 0
-            - Round values to 1 decimal place
-            - If the image is blurry or not a food product, still try your best to identify the name
-            - Never make up nutrition values — only extract what you can actually read
-            """;
-
-    public VisionResult identify(List<LlmClient.ImageInput> images) {
-        String userPrompt = images.size() == 1
-                ? "Analyze this food product photo."
-                : "Analyze these " + images.size() + " photos of a food product. "
-                  + "They may show different sides (front label, nutrition facts, etc.).";
+        String userText = hasNote
+                ? NutritionPrompts.BASE_INSTRUCTION + "\nУточнение пользователя: " + note
+                : NutritionPrompts.BASE_INSTRUCTION;
 
         try {
-            ProductVisionSchema schema = llmClient.completeWithImages(
-                    SYSTEM_PROMPT, userPrompt, images, model,
-                    ProductVisionSchema.class,
-                    new LlmClient.CallOptions("product_vision"));
+            LlmClient.LlmResult<NutritionRecognition> result = llmClient.complete(
+                    NutritionPrompts.SYSTEM_PROMPT, userText, images,
+                    NutritionPrompts.SCHEMA_NAME, NutritionPrompts.SCHEMA_JSON,
+                    NutritionRecognition.class,
+                    new LlmClient.CallOptions("product_vision", hasNote ? "image_text" : "image"));
 
-            return new VisionResult(
-                    schema.name != null ? schema.name : "",
-                    toBigDecimal(schema.kcal),
-                    toBigDecimal(schema.protein),
-                    toBigDecimal(schema.fat),
-                    toBigDecimal(schema.carbs),
-                    schema.nutritionFound
-            );
+            NutritionValidator.Result validated = validator.validate(result.value());
+            String inputSummary = "[" + images.size() + " image(s)]"
+                    + (hasNote ? " note=" + NutritionModule.truncate(note, 120) : "");
+            aiCallLogger.logSuccess("product_vision", result.meta(),
+                    inputSummary, result.rawJson(), validated.summary());
+            return NutritionModule.toOutcome(validated.value());
         } catch (AiServiceException e) {
             throw e;
         } catch (Exception e) {
@@ -67,17 +54,4 @@ public class ProductVisionModule {
             throw new AiServiceException("Failed to analyze product photo", e);
         }
     }
-
-    private BigDecimal toBigDecimal(double value) {
-        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
-    }
-
-    public record VisionResult(
-            String name,
-            BigDecimal kcal,
-            BigDecimal protein,
-            BigDecimal fat,
-            BigDecimal carbs,
-            boolean nutritionFound
-    ) {}
 }

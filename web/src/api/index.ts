@@ -24,11 +24,19 @@ export const updateProduct = (id: number, data: { name: string; kcal: number; pr
 export const deleteProduct = (id: number) =>
   api.delete(`/products/${id}`);
 
+// LABEL — данные с упаковки, ESTIMATED — оценка, UNKNOWN — не распознано,
+// CATALOG — подтверждённая запись из справочника (без вызова LLM)
+export type NutritionSource = 'LABEL' | 'ESTIMATED' | 'UNKNOWN' | 'CATALOG';
+
 export interface NutritionAiResponse {
-  kcal: number;
-  protein: number;
-  fat: number;
-  carbs: number;
+  kcal: number | null;
+  protein: number | null;
+  fat: number | null;
+  carbs: number | null;
+  name: string;
+  source: NutritionSource;
+  requiresClarification: boolean;
+  clarificationQuestion: string | null;
 }
 
 export const lookupNutrition = (name: string) =>
@@ -36,16 +44,20 @@ export const lookupNutrition = (name: string) =>
 
 export interface ProductVisionResponse {
   name: string;
-  kcal: number;
-  protein: number;
-  fat: number;
-  carbs: number;
+  kcal: number | null;
+  protein: number | null;
+  fat: number | null;
+  carbs: number | null;
   nutritionFound: boolean;
+  source: NutritionSource;
+  requiresClarification: boolean;
+  clarificationQuestion: string | null;
 }
 
-export const identifyProduct = (files: File[]) => {
+export const identifyProduct = (files: File[], note?: string) => {
   const form = new FormData();
   files.forEach(f => form.append('images', f));
+  if (note?.trim()) form.append('note', note.trim());
   return api.post<ProductVisionResponse>('/products/identify', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   }).then(r => r.data);

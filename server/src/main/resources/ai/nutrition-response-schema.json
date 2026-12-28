@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "calories": {
+      "type": ["number", "null"]
+    },
+    "protein": {
+      "type": ["number", "null"]
+    },
+    "fat": {
+      "type": ["number", "null"]
+    },
+    "carbs": {
+      "type": ["number", "null"]
+    },
+    "source": {
+      "type": "string",
+      "enum": ["LABEL", "ESTIMATED", "UNKNOWN"]
+    },
+    "requiresClarification": {
+      "type": "boolean"
+    },
+    "clarificationQuestion": {
+      "type": ["string", "null"]
+    }
+  },
+  "required": [
+    "name",
+    "calories",
+    "protein",
+    "fat",
+    "carbs",
+    "source",
+    "requiresClarification",
+    "clarificationQuestion"
+  ],
+  "additionalProperties": false
+}

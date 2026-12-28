@@ -43,16 +43,20 @@ app:
     # register/login return 404. Intended for private single-user deployments.
     single-user-email: ${SINGLE_USER_EMAIL:}
   ai:
-    anthropic:
-      api-key: ${ANTHROPIC_API_KEY:}
-      model: claude-haiku-4-5-20251001
-      max-tokens: 1024
-      proxy:
-        enabled: ${ANTHROPIC_PROXY_ENABLED:false}
-        host: ${ANTHROPIC_PROXY_HOST:}
-        port: ${ANTHROPIC_PROXY_PORT:0}
-        user: ${ANTHROPIC_PROXY_USER:}
-        password: ${ANTHROPIC_PROXY_PASSWORD:}
+    llm:
+      api-key: ${LLM_API_KEY:}
+      base-url: ${LLM_BASE_URL:https://app.cloudcompute.ru/api/v1}
+      model: ${LLM_MODEL:google/gemma-4-26b-a4b-it}
+      temperature: ${LLM_TEMPERATURE:0}
+      max-tokens: ${LLM_MAX_TOKENS:300}
+      connect-timeout-seconds: ${LLM_CONNECT_TIMEOUT_SECONDS:5}
+      read-timeout-seconds: ${LLM_READ_TIMEOUT_SECONDS:30}
+      max-retries: ${LLM_MAX_RETRIES:2}
+      image-max-dimension: ${LLM_IMAGE_MAX_DIMENSION:1024}
+      image-label-max-dimension: ${LLM_IMAGE_LABEL_MAX_DIMENSION:1536}
+      image-jpeg-quality: ${LLM_IMAGE_JPEG_QUALITY:85}
+      input-price-per-million-rub: ${LLM_INPUT_PRICE_PER_MILLION_RUB:7.68}
+      output-price-per-million-rub: ${LLM_OUTPUT_PRICE_PER_MILLION_RUB:23.04}
 
 logging:
   level:

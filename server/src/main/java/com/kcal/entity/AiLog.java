@@ -32,6 +32,18 @@ public class AiLog {
     @Column(name = "latency_ms")
     private Integer latencyMs;
 
+    @Column(name = "request_type", length = 20)
+    private String requestType;
+
+    @Column(name = "retry_count")
+    private Integer retryCount;
+
+    @Column(name = "estimated_cost_rub", precision = 14, scale = 8)
+    private java.math.BigDecimal estimatedCostRub;
+
+    @Column(name = "validation_result", columnDefinition = "text")
+    private String validationResult;
+
     @Column(name = "input_text", columnDefinition = "text")
     private String inputText;
 

@@ -1,6 +1,6 @@
 # KCal — Nutrition Tracking Service
 
-A full-stack web application for tracking daily nutrition: calories, protein, fat, and carbohydrates. Responsive PWA with mobile-optimized UI, powered by a **Spring Boot REST API** with AI-assisted features.
+A full-stack web application for tracking daily nutrition: calories, protein, fat, and carbohydrates. Responsive PWA with mobile-optimized UI, powered by a **Spring Boot REST API** with AI-assisted features (any OpenAI-compatible LLM provider; CloudCompute by default).
 
 ## Repository Structure
 
@@ -19,8 +19,9 @@ kcal-app/
 
 - **Authentication** — email/password registration and login with JWT
 - **Products** — shared catalog (40+ common foods) + personal products
-- **AI nutrition auto-fill** — enter product name, get kcal/protein/fat/carbs via Claude
-- **Photo identification** — snap a photo of food, AI identifies the product
+- **AI nutrition auto-fill** — enter product name, get kcal/protein/fat/carbs per 100 g
+- **Photo identification** — snap a photo of food (optionally with a text note like
+  "гречка без масла"), AI identifies the product and reads the nutrition label
 - **Dishes** — custom recipes composed from products; auto-calculates nutrition per 100g
 - **Meals** — log breakfast, lunch, dinner, snacks; track grams per item
 - **Dashboard** — today's calorie ring, macro bars with goals, meal list
@@ -115,9 +116,16 @@ Key endpoints:
 - `POST /auth/login` — sign in
 - `GET /meals?date=YYYY-MM-DD` — daily meals
 - `GET /products?search=&source=all|catalog|mine`
-- `POST /products/lookup-nutrition` — AI nutrition lookup
-- `POST /products/identify` — photo identification
+- `POST /products/ai-nutrition` — AI nutrition lookup by name
+- `POST /products/identify` — photo identification; optional `note` (user
+  clarification) and `highDetail=true` (1536 px for fine-print labels)
 - `GET /export/csv` — download CSV history
+
+AI responses include `source` (`LABEL` — read from the package, `ESTIMATED` —
+typical composition, `UNKNOWN` — not recognized, `CATALOG` — reused confirmed
+catalog entry without an LLM call) plus `requiresClarification` /
+`clarificationQuestion` when the product is ambiguous. Nutrition values are
+per 100 g and nullable — null is never silently replaced with 0.
 
 Full docs: `/api/swagger-ui.html`
 
@@ -155,13 +163,33 @@ SPRING_DATASOURCE_PASSWORD=your-db-password
 JWT_SECRET=any-long-dev-secret-at-least-256-bits
 JWT_EXPIRATION_MS=86400000
 
-# Anthropic AI (optional, for AI features)
-ANTHROPIC_API_KEY=sk-ant-xxx-your-key
-ANTHROPIC_PROXY_ENABLED=false
-ANTHROPIC_PROXY_HOST=
-ANTHROPIC_PROXY_PORT=0
-ANTHROPIC_PROXY_USER=
-ANTHROPIC_PROXY_PASSWORD=
+# LLM (optional, for AI features) — any OpenAI-compatible Chat Completions API.
+# The key is server-side only, never exposed to the frontend.
+LLM_API_KEY=cc-xxx-your-key
+LLM_BASE_URL=https://app.cloudcompute.ru/api/v1
+LLM_MODEL=google/gemma-4-26b-a4b-it
+LLM_TEMPERATURE=0
+LLM_MAX_TOKENS=300
+LLM_CONNECT_TIMEOUT_SECONDS=5
+LLM_READ_TIMEOUT_SECONDS=30
+LLM_MAX_RETRIES=2
+LLM_IMAGE_MAX_DIMENSION=1024
+LLM_IMAGE_LABEL_MAX_DIMENSION=1536
+LLM_IMAGE_JPEG_QUALITY=85
+LLM_INPUT_PRICE_PER_MILLION_RUB=7.68
+LLM_OUTPUT_PRICE_PER_MILLION_RUB=23.04
+```
+
+Switching provider or model is a configuration change: point `LLM_BASE_URL` /
+`LLM_MODEL` at any OpenAI-compatible endpoint. Estimated per-call cost in RUB
+is logged (`llm_call` lines and the `ai_logs` table) using the configurable
+per-million-token prices.
+
+To run the optional smoke test against the real paid API (disabled by default):
+
+```bash
+cd server
+LLM_SMOKE_TEST=true LLM_API_KEY=cc-... mvn test -Dtest=CloudComputeSmokeTest
 ```
 
 **Web** (`web/.env.local`):
@@ -182,7 +210,7 @@ Flyway runs automatically on server startup. Migration files are in `server/src/
               ↓
          HTTP / JWT
               ↓
-      Spring Boot Server ←── Claude API (AI features)
+      Spring Boot Server ←── OpenAI-compatible LLM API (AI features)
               ↓
         PostgreSQL DB
 ```
@@ -191,4 +219,8 @@ Flyway runs automatically on server startup. Migration files are in `server/src/
 - **Nutrition snapshots** — meal items store nutrition at time of logging (dish recipe changes don't affect past logs)
 - **Catalog products** are read-only shared data; personal products are user-scoped
 - **Dishes** are private per user; composed only of products (no nesting)
-- **AI integration** — Anthropic Claude for nutrition lookup and photo identification
+- **AI integration** — OpenAI-compatible Chat Completions (CloudCompute,
+  `google/gemma-4-26b-a4b-it` by default) with strict `json_schema` structured
+  outputs; one stateless LLM call per user request, deterministic server-side
+  validation of returned nutrition values, exact-match reuse of confirmed
+  catalog entries without an LLM call

@@ -1,7 +1,9 @@
 package com.kcal.controller;
 
+import com.kcal.ai.ImagePreprocessor;
 import com.kcal.ai.LlmClient;
 import com.kcal.ai.NutritionModule;
+import com.kcal.ai.NutritionRecognition;
 import com.kcal.ai.ProductVisionModule;
 import com.kcal.dto.product.NutritionAiRequest;
 import com.kcal.dto.product.NutritionAiResponse;
@@ -23,7 +25,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 @RestController
@@ -35,6 +36,7 @@ public class ProductController {
     private final ProductService productService;
     private final NutritionModule nutritionModule;
     private final ProductVisionModule productVisionModule;
+    private final ImagePreprocessor imagePreprocessor;
 
     @GetMapping
     @Operation(summary = "List products (catalog + own). ?search=&source=all|catalog|mine")
@@ -72,40 +74,46 @@ public class ProductController {
     public NutritionAiResponse aiNutrition(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody NutritionAiRequest req) {
-        var result = nutritionModule.lookup(req.name());
+        var result = nutritionModule.lookup(user.getId(), req.name());
         return new NutritionAiResponse(
-                result.kcal(), result.protein(),
-                result.fat(), result.carbs());
+                result.kcal(), result.protein(), result.fat(), result.carbs(),
+                result.name(), result.source(),
+                result.requiresClarification(), result.clarificationQuestion());
     }
 
     @PostMapping(value = "/identify", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Identify product and extract nutrition from photo(s)")
+    @Operation(summary = "Identify product and extract nutrition from photo(s), "
+            + "optionally refined by a user note")
     public ProductVisionResponse identify(
             @AuthenticationPrincipal User user,
-            @RequestParam("images") List<MultipartFile> photos) throws IOException {
+            @RequestParam("images") List<MultipartFile> photos,
+            @RequestParam(value = "note", required = false) String note,
+            @RequestParam(value = "highDetail", required = false, defaultValue = "false") boolean highDetail)
+            throws IOException {
         if (photos == null || photos.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one image is required");
         }
 
         List<LlmClient.ImageInput> images = new ArrayList<>();
-        for (MultipartFile photo : photos) {
-            if (photo.isEmpty()) continue;
-            String contentType = photo.getContentType();
-            if (contentType == null || !contentType.startsWith("image/")) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "File must be an image (JPEG, PNG, GIF, or WebP)");
+        try {
+            for (MultipartFile photo : photos) {
+                if (photo.isEmpty()) continue;
+                images.add(imagePreprocessor.prepare(photo.getBytes(), photo.getContentType(), highDetail));
             }
-            String base64 = Base64.getEncoder().encodeToString(photo.getBytes());
-            images.add(new LlmClient.ImageInput(base64, contentType));
+        } catch (ImagePreprocessor.InvalidImageException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
 
         if (images.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No valid images provided");
         }
 
-        var result = productVisionModule.identify(images);
+        var result = productVisionModule.identify(images, note);
+        boolean nutritionFound = result.kcal() != null
+                && !NutritionRecognition.SOURCE_UNKNOWN.equals(result.source());
         return new ProductVisionResponse(
                 result.name(), result.kcal(), result.protein(),
-                result.fat(), result.carbs(), result.nutritionFound());
+                result.fat(), result.carbs(), nutritionFound,
+                result.source(), result.requiresClarification(), result.clarificationQuestion());
     }
 }
